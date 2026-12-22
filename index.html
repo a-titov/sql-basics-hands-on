@@ -1,0 +1,1757 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>SQL Basics, Hands-On</title><meta name="description" content="91 beginner SQL tasks from SELECT to JOIN on a call log of a voice bot. Write queries in the browser, and the page checks the result.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Fira+Code:wght@400;500&family=JetBrains+Mono:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: one centered column (max 1200px): header with the two switches, set tabs, the task list, lesson navigation,
+   status strip. The list is a stack of full-width strips; the one open task sits in a two-column row with the sidebar
+   (theory button, tables, cheat sheet), which drops below the card on narrow screens. Theory is a dialog over the page.
+   Two looks share this markup: tokens below are the normal look, :root[data-view="terminal"] overrides them. */
+:root {
+  color-scheme: dark;
+  --page: #0a111e; --ink: #e6ecf7; --muted: #9aa8c0; --faintink: #5f6f8c;
+  --card: #131d31; --card2: #1a2740; --deep: #070c16; --tbl: #0e1728; --line: #22304a;
+  --acc: #4da3ff; --on-acc: #06101f; --b2: #22324f; --tab-on: #1c2c4a;
+  --ok-bg: #0f2a2b; --ok: #6fe0c8; --bad-bg: #2a1622; --bad: #ff9fb3; --hint-bg: #1a2740;
+  --r-l: 20px 0 20px 0; --r-s: 12px 0 12px 0;
+  --font: 'Onest', system-ui, sans-serif; --mono: 'Fira Code', ui-monospace, Consolas, monospace;
+  --bd: transparent;                         /* block borders: used by the terminal look only */
+}
+:root[data-view="terminal"] {
+  --page: var(--t-bg); --ink: var(--t-acc); --muted: var(--t-dim); --faintink: var(--t-dim);
+  --card: rgba(12, 8, 0, 0.6); --card2: transparent; --deep: transparent; --tbl: transparent; --line: var(--t-line);
+  --acc: var(--t-acc); --on-acc: #0c0800; --b2: transparent; --tab-on: var(--t-acc);
+  --ok-bg: var(--t-acc); --ok: #0c0800; --bad-bg: transparent; --bad: var(--t-acc); --hint-bg: var(--t-faint);
+  --r-l: 0; --r-s: 0;
+  --font: 'JetBrains Mono', ui-monospace, Consolas, monospace; --mono: var(--font);
+  --bd: var(--t-line);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5;
+  padding-block: 36px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+:root[data-view="terminal"] body {
+  font-size: 15px; line-height: 1.55; text-shadow: 0 0 7px var(--t-glow);
+  background-image: repeating-linear-gradient(to bottom, var(--t-scan) 0, var(--t-scan) 1px, transparent 1px, transparent 4px);
+}
+[hidden] { display: none !important; }
+.t-only { display: none; }
+:root[data-view="terminal"] .t-only { display: revert; }
+:root[data-view="terminal"] .n-only { display: none; }
+.app { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+a { color: var(--acc); }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--bd); border-radius: 0; text-shadow: inherit; }
+button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visible, .th-content:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+code, .mono { font-family: var(--mono); }
+
+/* ---------- header ---------- */
+.top { display: flex; flex-direction: column; border: 1px solid var(--bd); }
+:root[data-view="terminal"] .top { border-color: var(--t-acc); }
+.tbar { justify-content: space-between; flex-wrap: wrap; gap: 6px 24px; padding: 6px 14px; background: var(--t-acc); color: #0c0800; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; text-shadow: none; }
+:root[data-view="terminal"] .tbar { display: flex; }
+.top-in { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+:root[data-view="terminal"] .top-in { padding: 18px 20px 20px; }
+h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+:root[data-view="terminal"] h1 { font-size: 30px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.sub { margin: 0; color: var(--muted); max-width: 640px; text-wrap: pretty; }
+.boot { margin: 0; font-size: 14px; color: var(--muted); white-space: pre-line; }
+.boot b { color: var(--ink); font-weight: 400; }
+.switches { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 22px; }
+.seg { display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; background: var(--card); border-radius: var(--r-s); border: 1px solid var(--bd); }
+:root[data-view="terminal"] .seg { background: transparent; border-color: var(--t-acc); }
+.seg button { min-height: 44px; padding: 0 20px; background: transparent; border: none; color: var(--muted); font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+.seg button[aria-pressed="true"] { background: var(--b2); color: var(--ink); border-radius: var(--r-s); }
+#mode-seg button[aria-pressed="true"], #th-tabs button[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
+.seg button:disabled { cursor: default; opacity: 0.75; }
+.seg small { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px 0 6px 0; }
+:root[data-view="terminal"] .seg button { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: inherit; }
+:root[data-view="terminal"] .seg button::before { content: '[ ]'; }
+:root[data-view="terminal"] .seg button[aria-pressed="true"]::before { content: '[x]'; }
+:root[data-view="terminal"] .seg button[aria-pressed="true"] { background: var(--t-acc); color: #0c0800; text-shadow: none; font-weight: 800; }
+:root[data-view="terminal"] #view-seg { border-color: var(--t-line); }
+:root[data-view="terminal"] #view-seg button[aria-pressed="true"] { background: var(--t-faint); color: var(--t-acc); text-shadow: inherit; }
+:root[data-view="terminal"] .seg small { border-radius: 0; }
+.plain { min-height: 44px; padding: 0 20px; background: transparent; border: 1px solid var(--t-acc); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* ---------- set tabs ---------- */
+.sets { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sets button { min-height: 44px; padding: 0 16px; background: var(--card); border-radius: var(--r-s); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; }
+.sets button small { color: var(--muted); font-weight: 400; font-size: inherit; }
+.sets button[aria-pressed="true"] { background: var(--tab-on); color: var(--acc); box-shadow: inset 0 -3px 0 var(--acc); }
+.sets button[aria-pressed="true"] small { color: inherit; }
+:root[data-view="terminal"] .sets button { background: transparent; border-color: var(--t-line); color: var(--t-dim); font-weight: 700; text-transform: uppercase; font-size: inherit; }
+:root[data-view="terminal"] .sets button small::before { content: '['; } :root[data-view="terminal"] .sets button small::after { content: ']'; }
+:root[data-view="terminal"] .sets button[aria-pressed="true"] { background: var(--t-acc); color: #0c0800; border-color: var(--t-acc); box-shadow: none; text-shadow: none; font-weight: 800; }
+.setnote { margin: -6px auto 0; max-width: 760px; text-align: center; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+
+/* ---------- list: strips and the open row ---------- */
+.list { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.loading { margin: 0; padding: 28px; text-align: center; color: var(--muted); background: var(--card); border-radius: var(--r-l); border: 1px solid var(--bd); }
+.strip { min-height: 52px; padding: 8px 20px; display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--card); border-radius: var(--r-l); text-align: left; width: 100%; }
+.strip:hover { background: var(--card2); }
+.strip .t { font-weight: 600; font-size: 16px; }
+.strip .state { font-size: 13px; color: var(--ok); }
+.num { flex: none; min-width: 32px; height: 32px; padding: 0 6px; display: inline-grid; place-items: center; background: var(--b2); color: var(--muted); border-radius: var(--r-s); font-size: 14px; font-weight: 600; }
+.strip.done .num, .card .num { background: var(--acc); color: var(--on-acc); font-weight: 700; }
+.strip.done:not(.open) .num { background: var(--b2); color: var(--ok); }
+:root[data-view="terminal"] .strip { background: transparent; border-color: var(--t-line); color: var(--t-dim); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; gap: 0.6ch; flex-wrap: wrap; }
+:root[data-view="terminal"] .strip:hover { background: var(--t-faint); border-color: var(--t-acc); }
+:root[data-view="terminal"] .strip .t { font-size: inherit; font-weight: 700; }
+:root[data-view="terminal"] .num, :root[data-view="terminal"] .strip.done:not(.open) .num { all: unset; }
+:root[data-view="terminal"] .strip .num::before { content: '[+] ' attr(data-word) ' '; white-space: pre; }
+:root[data-view="terminal"] .strip .num::after { content: ':'; }
+:root[data-view="terminal"] .strip .state { color: inherit; font-size: inherit; }
+:root[data-view="terminal"] .strip .state:not(:empty)::before { content: ':: ['; } :root[data-view="terminal"] .strip .state:not(:empty)::after { content: ']'; }
+.row { display: flex; flex-wrap: wrap; gap: 22px; align-items: stretch; margin-block: 6px; scroll-margin-top: 14px; }
+.card { flex: 999 1 560px; min-width: 0; background: var(--card); border-radius: var(--r-l); border: 1px solid var(--bd); display: flex; flex-direction: column; }
+:root[data-view="terminal"] .card { border-color: var(--t-acc); }
+.cbar { justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; padding: 7px 14px; background: var(--t-faint); border-bottom: 1px solid var(--t-acc); font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+:root[data-view="terminal"] .cbar { display: flex; }
+.cbody { padding: 26px 28px 28px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.chead { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.chead h2 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; }
+.why { margin: 0; color: var(--muted); }
+.ask { margin: 0; font-weight: 500; }
+ul.ask { padding-left: 1.3em; display: flex; flex-direction: column; gap: 5px; }
+.card code, .why code, .ask code { font-size: 0.92em; }
+:root[data-view="terminal"] .cbody { align-items: center; text-align: center; padding: 22px 26px 26px; }
+:root[data-view="terminal"] .cbody > * { width: 100%; }
+:root[data-view="terminal"] .chead .num { display: none; }
+:root[data-view="terminal"] .chead h2 { font-size: 18px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+:root[data-view="terminal"] .why, :root[data-view="terminal"] p.ask { max-width: 700px; }
+:root[data-view="terminal"] ul.ask { width: auto; max-width: 700px; text-align: left; list-style: '> '; }
+.pat { background: var(--card2); border-radius: var(--r-s); border: 1px dashed var(--bd); padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pat > span { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--acc); }
+.pat code { font-size: 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+:root[data-view="terminal"] .pat { padding: 0; gap: 0; }
+:root[data-view="terminal"] .pat > span { padding: 5px 12px; border-bottom: 1px dashed var(--t-line); color: var(--t-dim); font-weight: 800; letter-spacing: 0.12em; }
+:root[data-view="terminal"] .pat code { padding: 10px 12px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+:root[data-view="terminal"] .links { justify-content: center; }
+.links button { min-height: 44px; padding: 0 14px; background: var(--card2); color: var(--acc); border-radius: var(--r-s); font-size: 14px; font-weight: 500; }
+.links button:hover { background: var(--b2); }
+:root[data-view="terminal"] .links button { border-color: var(--t-line); font-weight: 700; text-transform: uppercase; }
+:root[data-view="terminal"] .links button::before { content: '[?] '; white-space: pre; }
+:root[data-view="terminal"] .links button:hover { background: var(--t-faint); border-color: var(--t-acc); }
+
+/* ---------- editor ---------- */
+.editor { display: flex; flex-direction: column; background: var(--deep); border-radius: var(--r-s); border: 1px solid var(--bd); min-width: 0; text-align: left; }
+.elabel { padding: 5px 12px; background: var(--t-faint); border-bottom: 1px solid var(--t-line); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+:root[data-view="terminal"] .elabel { display: block; }
+.ed { position: relative; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 14px; padding: 14px 16px; font-family: var(--mono); font-size: 14.5px; line-height: 1.65; }
+.gutter { color: var(--faintink); text-align: right; user-select: none; min-width: 1.2em; }
+.gutter span { display: block; }
+:root[data-view="terminal"] .gutter span.d1::before { content: '0'; }
+.ed textarea, .mirror { font: inherit; line-height: inherit; letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+.ed textarea { display: block; width: 100%; min-height: 6.6em; margin: 0; padding: 0; border: none; background: transparent; color: var(--ink); resize: both; overflow: auto; max-width: 100%; min-width: 5em; outline: none; text-shadow: inherit; caret-color: var(--acc); }
+:root[data-view="terminal"] .ed textarea { caret-shape: block; }
+.ed textarea::placeholder { color: var(--faintink); opacity: 1; }
+.editor:focus-within { outline: 2px solid var(--acc); outline-offset: 2px; }
+.mirror { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; height: 0; overflow: hidden; }
+.mirror div { min-height: 1.65em; }
+
+/* ---------- actions, verdict, result ---------- */
+.actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+.btn { min-height: 44px; padding: 0 18px; background: var(--b2); border-radius: var(--r-s); font-weight: 600; font-size: 15px; }
+.btn:hover { filter: brightness(1.15); }
+.btn.run { padding: 0 26px; background: var(--acc); color: var(--on-acc); font-weight: 700; }
+:root[data-view="terminal"] .btn { border-color: var(--t-acc); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: inherit; }
+:root[data-view="terminal"] .btn::before { content: '[ '; white-space: pre; } :root[data-view="terminal"] .btn::after { content: ' ]'; white-space: pre; }
+:root[data-view="terminal"] .btn.run { text-shadow: none; font-weight: 800; letter-spacing: 0.08em; }
+:root[data-view="terminal"] .btn:not(.run):hover { background: var(--t-faint); filter: none; }
+.tipw { position: relative; display: inline-flex; }
+.tip { position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.12s;
+       padding: 2px 9px; background: #e6ecf7; color: #06101f; border-radius: 8px 0 8px 0; font-size: 12.5px; font-weight: 600; text-shadow: none; }
+/* on hover, and on keyboard focus only: after a mouse click the button keeps focus, and the tip must not stay */
+.tipw:hover .tip, .btn.run:focus-visible + .tip { opacity: 1; }
+:root[data-view="terminal"] .tip { background: var(--t-bg); color: var(--t-acc); border: 1px solid var(--t-acc); border-radius: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; padding: 1px 9px; }
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+.msg { display: flex; flex-direction: column; gap: 10px; }
+.msg:empty { display: none; }
+.verdict, .hintbox { margin: 0; padding: 10px 14px; border-radius: var(--r-s); border: 1px solid var(--bd); }
+.verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-weight: 600; }
+.verdict.ok { background: var(--ok-bg); color: var(--ok); }
+.verdict.bad { background: var(--bad-bg); color: var(--bad); font-weight: 500; }
+.verdict .btn { margin-left: auto; min-height: 36px; background: var(--ok); color: var(--ok-bg); }
+.hintbox { background: var(--hint-bg); }
+:root[data-view="terminal"] .verdict { text-align: left; }
+:root[data-view="terminal"] .verdict::before { content: '>>'; }
+:root[data-view="terminal"] .verdict.ok { font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; text-shadow: none; border-color: var(--t-acc); }
+:root[data-view="terminal"] .verdict.bad { border-color: var(--t-acc); border-style: dashed; }
+:root[data-view="terminal"] .verdict .btn { background: transparent; color: inherit; border-color: #0c0800; }
+:root[data-view="terminal"] .hintbox { border-color: var(--t-line); }
+.out { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.out:empty { display: none; }
+.scroll { overflow-x: auto; background: var(--tbl); border-radius: var(--r-s); border: 1px solid var(--bd); }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14.5px; }
+th, td { padding: 8px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+th { font-family: var(--mono); font-weight: 500; font-size: 13px; color: var(--acc); background: var(--deep); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.null { color: var(--faintink); font-style: italic; }
+.count { margin: 0; font-size: 13px; color: var(--muted); }
+:root[data-view="terminal"] th { background: var(--t-faint); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; border-bottom-color: var(--t-acc); font-size: inherit; }
+:root[data-view="terminal"] td { border-bottom-style: dashed; }
+
+/* ---------- sidebar ---------- */
+.side { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.b2 { min-height: 44px; padding: 0 20px; background: var(--tab-on); color: var(--acc); border-radius: var(--r-s); font-weight: 600; font-size: 15px; }
+.b2:hover { filter: brightness(1.15); }
+.b2.wide { min-height: 48px; font-weight: 700; }
+:root[data-view="terminal"] .b2 { background: var(--t-faint); color: var(--t-acc); border-color: var(--t-acc); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: inherit; }
+:root[data-view="terminal"] .b2::before { content: '[?] '; white-space: pre; }
+.box { background: var(--card); border-radius: var(--r-l); border: 1px solid var(--bd); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.box h2 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--acc); text-align: center; }
+:root[data-view="terminal"] .box { padding: 0; gap: 0; text-align: center; }
+:root[data-view="terminal"] .box h2 { padding: 6px 12px; background: var(--t-faint); border-bottom: 1px solid var(--t-line); font-weight: 800; letter-spacing: 0.12em; }
+:root[data-view="terminal"] .box > :not(h2) { padding: 14px 16px; }
+.schema p { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
+.schema p code { color: var(--ink); font-weight: 500; }
+.schema dl { margin: 0 0 12px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; font-size: 13px; }
+.schema dl:last-child { margin-bottom: 0; }
+.schema dt { font-family: var(--mono); color: var(--acc); } .schema dd { margin: 0; color: var(--muted); }
+.cheat { margin: 0; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; }
+.cheat div { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; }
+.cheat dt { font-family: var(--mono); font-size: 13px; color: var(--acc); } .cheat dd { margin: 0; color: var(--muted); }
+:root[data-view="terminal"] .schema dl { text-align: left; }
+:root[data-view="terminal"] .schema dt, :root[data-view="terminal"] .cheat dt { color: var(--t-acc); font-weight: 700; }
+:root[data-view="terminal"] .cheat div { justify-content: center; }
+
+/* ---------- lesson navigation, status strip ---------- */
+.lessonnav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 18px; }
+.lessonnav:empty { display: none; }
+.link { min-height: 44px; padding: 0 6px; background: transparent; border: none; color: var(--muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: var(--ink); }
+.big { min-height: 48px; padding: 0 30px; background: var(--acc); color: var(--on-acc); border-radius: var(--r-s); font-weight: 700; font-size: 16px; }
+:root[data-view="terminal"] .big { font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; text-shadow: none; font-size: inherit; }
+:root[data-view="terminal"] .big::after { content: ' >>'; white-space: pre; } :root[data-view="terminal"] #prev-set::before { content: '<< '; white-space: pre; }
+.status { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 24px; padding: 10px 18px; background: var(--card); border-radius: var(--r-l); border: 1px solid var(--bd); }
+.prog { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: 14px; color: var(--muted); }
+.prog b { color: var(--ink); font-weight: 600; }
+.note { font-size: 13px; color: var(--faintink); }
+:root[data-view="terminal"] .status { background: transparent; padding: 4px 14px; font-size: 13px; letter-spacing: 0.06em; }
+:root[data-view="terminal"] .status .b2 { background: transparent; border: none; text-decoration: underline; text-underline-offset: 3px; text-transform: none; font-weight: 400; letter-spacing: inherit; padding: 0 4px; color: var(--t-dim); }
+:root[data-view="terminal"] .prog, :root[data-view="terminal"] .note { font-size: inherit; color: var(--t-dim); }
+:root[data-view="terminal"] .prog::before { content: '::'; }
+.resets { margin: -8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }
+.resets .link { font-size: 13px; }
+.resets a.link { display: inline-flex; align-items: center; }
+
+/* ---------- theory dialog ---------- */
+dialog.theory { width: min(1080px, calc(100vw - 24px)); height: min(860px, calc(100dvh - 24px)); max-width: none; max-height: none; padding: 0; border: 1px solid var(--line); border-radius: var(--r-l);
+  background: var(--page); color: var(--ink); font-family: var(--font); overflow: hidden; }
+dialog.theory[open] { display: flex; flex-direction: column; }
+dialog.theory::backdrop { background: rgba(2, 5, 12, 0.72); }
+:root[data-view="terminal"] dialog.theory { border-color: var(--t-acc); text-shadow: 0 0 7px var(--t-glow); font-size: 15px;
+  background-image: repeating-linear-gradient(to bottom, var(--t-scan) 0, var(--t-scan) 1px, transparent 1px, transparent 4px); }
+.th-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 18px; background: var(--card); border-bottom: 1px solid var(--line); }
+.th-head h2 { margin: 0 auto 0 0; font-size: 18px; font-weight: 700; }
+:root[data-view="terminal"] .th-head h2 { text-transform: uppercase; letter-spacing: 0.08em; font-weight: 800; font-size: inherit; }
+.th-head input { font: inherit; min-height: 44px; width: 190px; flex: 1 1 150px; max-width: 260px; padding: 0 12px; background: var(--deep); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-s); text-shadow: inherit; }
+.th-head input::placeholder { color: var(--faintink); opacity: 1; }
+:root[data-view="terminal"] .th-head .b2::before { content: '[x] '; }
+.th-body { flex: 1 1 auto; min-height: 0; display: flex; }
+.th-toc { flex: none; width: 230px; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line); }
+.th-toc button { flex: none; text-align: left; min-height: 36px; padding: 6px 10px; background: transparent; border: none; color: var(--muted); font-size: 14px; border-radius: 8px 0 8px 0; }
+.th-toc button:hover, .th-toc button.on { background: var(--card2); color: var(--ink); }
+:root[data-view="terminal"] .th-toc button:hover, :root[data-view="terminal"] .th-toc button.on { background: var(--t-faint); }
+.th-content { flex: 1 1 auto; min-width: 0; overflow-y: auto; padding: 20px 26px 40px; display: flex; flex-direction: column; gap: 18px; scroll-behavior: auto; }
+.th-content section { background: var(--card); border-radius: var(--r-l); border: 1px solid var(--bd); padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 8px; min-width: 0; }
+.th-content section.flash { box-shadow: 0 0 0 2px var(--acc); }
+.th-content h3 { margin: 0; font-size: 19px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.th-content h3 i { font-style: normal; font-size: 13px; font-weight: 400; color: var(--muted); }
+.th-content h4 { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--acc); }
+.th-content h4 i, .th-content dt i, .th-content .gloss i { font-style: normal; font-weight: 400; color: var(--muted); }
+.th-content p, .th-content ul, .th-content ol, .th-content dl { margin: 0; }
+.th-content ul, .th-content ol { padding-left: 1.3em; display: flex; flex-direction: column; gap: 5px; }
+.th-content code { font-size: 0.9em; background: var(--card2); padding: 1px 5px; border-radius: 5px 0 5px 0; overflow-wrap: anywhere; }
+:root[data-view="terminal"] .th-content code { background: var(--t-faint); border-radius: 0; }
+.th-content .pat code, .th-content .ex > code { background: transparent; padding: 0; font-size: 14px; }
+.th-content .ex > code { display: block; white-space: pre-wrap; }
+.th-content .gloss { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 20px; }
+.th-content dl { display: flex; flex-direction: column; gap: 4px; } .th-content dt { font-weight: 600; margin-top: 6px; } .th-content dd { margin: 0; color: var(--muted); }
+.th-content .tw { overflow-x: auto; }
+.th-content table { font-size: 14px; } .th-content td { white-space: normal; vertical-align: top; } .th-content th { white-space: nowrap; }
+.ex { display: flex; flex-direction: column; gap: 8px; background: var(--deep); border-radius: var(--r-s); border: 1px solid var(--bd); padding: 12px 14px; min-width: 0; }
+.ex .scroll { background: var(--tbl); }
+mark { background: var(--acc); color: var(--on-acc); border-radius: 2px; padding: 0; text-shadow: none; }
+.nothing { margin: 0; padding: 30px; text-align: center; color: var(--muted); }
+@media (max-width: 760px) {
+  .th-body { flex-direction: column; }
+  .th-toc { width: auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: none; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  .th-toc button { flex: none; white-space: nowrap; min-height: 44px; }
+  .th-content { padding: 14px 12px 30px; } .th-content section { padding: 16px 14px; }
+  .th-head h2 { flex-basis: 100%; }
+}
+@media (max-width: 640px) {
+  body { padding-block: 22px 36px; } h1 { font-size: 27px; } :root[data-view="terminal"] h1 { font-size: 22px; letter-spacing: 0.08em; }
+  .cbody, :root[data-view="terminal"] .cbody { padding: 18px 14px 20px; } .strip { justify-content: flex-start; }
+  .seg button { padding: 0 14px; flex: 1 1 auto; justify-content: center; } .boot { font-size: 12px; }
+  :root[data-view="terminal"] .seg button { letter-spacing: 0.04em; padding: 0 10px; }
+}
+</style>
+</head><body>
+
+<div class="app" id="app">
+  <header class="top">
+    <div class="tbar t-only"><span id="tbar"></span><span id="tbar-mode"></span></div>
+    <div class="top-in">
+      <h1>SQL Basics, Hands-On</h1>
+      <p class="sub n-only" id="sub"></p>
+      <p class="boot t-only" id="boot"></p>
+      <div class="switches">
+        <div class="seg" role="group" id="mode-seg">
+          <button type="button" id="mode-gentle" aria-pressed="true"></button>
+          <button type="button" id="mode-hard" disabled></button>
+        </div>
+        <div class="seg" role="group" id="view-seg">
+          <button type="button" id="view-normal" aria-pressed="true"></button>
+          <button type="button" id="view-terminal" aria-pressed="false"></button>
+        </div>
+        <button type="button" class="t-only plain" id="color">color</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="sets" id="sets"></nav>
+  <p class="setnote" id="setnote"></p>
+
+  <main class="list" id="list"><p class="loading" id="loading"></p></main>
+
+  <div class="lessonnav" id="lessonnav"></div>
+
+  <footer class="status">
+    <button type="button" class="b2" id="open-theory"></button>
+    <span class="prog"><span id="progress"></span><span class="note" id="store-note"></span></span>
+  </footer>
+  <p class="resets"><button type="button" class="link" id="reset-set"></button><button type="button" class="link" id="reset-all"></button><a class="link" id="feedback" href="https://github.com/a-titov/sql-basics-hands-on/issues" target="_blank" rel="noopener">Report a problem or suggest an edit</a></p>
+</div>
+
+<aside class="side" id="side" hidden>
+  <button type="button" class="b2 wide" id="side-theory"></button>
+  <section class="box"><h2 id="h-tables"></h2><div id="schema"></div></section>
+  <section class="box"><h2 id="h-cheat"></h2><dl class="cheat" id="cheat"></dl></section>
+</aside>
+
+<dialog class="theory" id="theory" aria-labelledby="theory-title">
+  <div class="th-head">
+    <h2 id="theory-title"></h2>
+    <div class="seg" role="group" id="th-tabs">
+      <button type="button" id="tab-theory" aria-pressed="true"></button>
+      <button type="button" id="tab-tips" aria-pressed="false"></button>
+    </div>
+    <input type="search" id="th-search" autocomplete="off">
+    <button type="button" class="b2" id="th-close"></button>
+  </div>
+  <div class="th-body">
+    <nav class="th-toc" id="th-toc"></nav>
+    <div class="th-content" id="th-content" tabindex="-1"></div>
+  </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-asm.js"></script>
+<script>
+// ---------- practice data: an invented call log of a payment-reminder voice bot, generated with a fixed seed ----------
+var SQLB = window.SQLB = { T: {}, tasks: {}, theory: {} };
+(function () {
+  var STATUS = [['will_pay', 980], ['hung_up_greeting', 640], ['answering_machine', 410], ['left_after_reminder', 300],
+                ['extension_agreed', 240], ['not_recognized', 150], ['already_paid', 90], ['wrong_person', 70],
+                ['silence', 50], ['wants_extension', 40], ['other', 22], ['refusal', 8]];
+  var DUR = { will_pay: [30, 78], hung_up_greeting: [2, 9], answering_machine: [8, 22], left_after_reminder: [14, 32],
+              extension_agreed: [65, 155], not_recognized: [35, 95], already_paid: [18, 42], wrong_person: [12, 36],
+              silence: [10, 26], wants_extension: [45, 105], other: [20, 65], refusal: [55, 145] };
+  // reference table: every status has an outcome
+  var OUTCOME = { will_pay: 'success', extension_agreed: 'success', already_paid: 'success', left_after_reminder: 'informed',
+                  wants_extension: 'follow_up', not_recognized: 'follow_up', other: 'follow_up', hung_up_greeting: 'no_contact',
+                  answering_machine: 'no_contact', silence: 'no_contact', wrong_person: 'no_contact', refusal: 'refusal' };
+  var DAYS = [['2026-09-07', 520], ['2026-09-08', 470], ['2026-09-09', 540], ['2026-09-10', 480], ['2026-09-11', 530], ['2026-09-12', 460]];
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function shuffle(a, r) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  SQLB.buildRows = function () {
+    var r = rng(40917), pool = [], dates = [];
+    STATUS.forEach(function (s) { for (var i = 0; i < s[1]; i++) pool.push(s[0]); });
+    DAYS.forEach(function (d) { for (var i = 0; i < d[1]; i++) dates.push(d[0]); });
+    shuffle(pool, r);
+    // agreed extension terms: 110 calls for 7 days, 90 for 14, 40 for 30, spread over all calling days
+    var terms = [], ext = 0;
+    for (var k = 0; k < 240; k++) terms.push(k < 110 ? 7 : k < 200 ? 14 : 30);
+    shuffle(terms, rng(81263));
+    return pool.map(function (st, i) {
+      var d = DUR[st], days = null;
+      if (st === 'extension_agreed') { days = terms[ext]; ext++; }
+      return [i + 1, dates[i], st, Math.round(d[0] + r() * (d[1] - d[0])), days, 500 * Math.round(6 + r() * 54)];
+    });
+  };
+  SQLB.OUTCOME = OUTCOME;
+  SQLB.createDb = function (SQL) {
+    var db = new SQL.Database();
+    db.run('CREATE TABLE calls (call_id INTEGER, call_date TEXT, status TEXT, duration_sec INTEGER, extension_days INTEGER, amount_due INTEGER);');
+    var st = db.prepare('INSERT INTO calls VALUES (?,?,?,?,?,?)');
+    db.run('BEGIN'); SQLB.buildRows().forEach(function (row) { st.run(row); }); db.run('COMMIT'); st.free();
+    db.run('CREATE TABLE statuses (status TEXT, outcome TEXT);');
+    var so = db.prepare('INSERT INTO statuses VALUES (?,?)');
+    Object.keys(OUTCOME).forEach(function (k) { so.run([k, OUTCOME[k]]); }); so.free();
+    return db;
+  };
+})();
+
+// ---------- interface texts, English ----------
+SQLB.T = {
+  lang: 'en',
+  queryForms: ["query", "queries", "queries"],
+  sub: "{n} {q} from SELECT to JOIN. Write queries directly on the page and check their results. Two tables: bot calls and a status lookup table.",
+  tbar: "query terminal :: v1.0", tbarMode: "session 01 :: guided mode",
+  boot1: "> loading calls ........ {a} rows [ok]", boot2: "> loading statuses ..... {b} rows [ok]", boot3: "> ready. Write a query and the page will check the result.",
+  modeLabel: "Mode", gentle: "Guided", hard: "Ruthless", soon: "soon", hardTitle: "New tasks with theory only, without hints or solutions. Coming in the next update.",
+  viewLabel: "View", normal: "Normal view", terminal: "Terminal", colorTitle: "Change terminal color",
+  setsLabel: "Task sets", of: "of",
+  loading: "Loading the database into your browser. This usually takes a few seconds.",
+  loadFail: "The database engine could not be loaded. Refresh the page or check your connection.", startFail: "Could not start the database: ",
+  task: "task", topics: "topics", done: "completed",
+  pattern: "Syntax example", theoryLink: "Theory: ", query: "query", queryLabel: "Query for task ", placeholder: "Write your query here",
+  run: "Run", hint: "Hint", solution: "Show solution", next: "Next task", nextSet: "Go to set “{s}”",
+  correct: "Correct.", rowsIn: "Rows in result: ", empty: "Query executed. No rows returned.", shown: "Showing the first {a} of {b} rows.", rows: "Rows: ", nul: "empty",
+  noText: "Write a query first.", readOnly: "The trainer runs read-only queries. Each query must begin with SELECT.",
+  error: "Query error: ",
+  errors: [
+    [/ambiguous column name: (\S+)/i, "Column $1 occurs in both tables, so the database cannot tell which one you mean. Prefix it with the table name, for example calls.$1."],
+    [/no such column: (\S+)/i, "No such column: $1. Check the column list on the right. If this is text, put it in single quotes."],
+    [/no such table: (\S+)/i, "No such table: $1. The two tables are calls and statuses."],
+    [/no such function: (\S+)/i, "No such function: $1."],
+    [/misuse of aggregate/i, "An aggregate function is in the wrong place. COUNT, SUM, AVG, MIN and MAX cannot go in WHERE. Use HAVING to filter groups."],
+    [/wrong number of arguments to function (\w+)/i, "Function $1 has the wrong number of arguments. AVG, SUM, MIN and MAX take one column. ROUND takes two arguments, the value and the number of decimal places."],
+    [/incomplete input/i, "The query is incomplete. Check that all parentheses and quotes are closed."],
+    [/unrecognized token: "?(.+?)"?$/i, "Unrecognized token: $1. This is often caused by an unclosed quote."],
+    [/near "(.+?)": syntax error/i, "The database could not parse the word “$1”. Check what comes before it, including clause order, commas and parentheses."],
+    [/GROUP BY clause is required before HAVING/i, "HAVING only works after GROUP BY."]
+  ],
+  free: "Free query", freeWhy: "Run any read-only query here to see its result. Queries are not checked or counted toward progress.",
+  prev: "Previous: ", nextLesson: "Next: ", openTheory: "Open theory", doneCount: "Tasks completed: ", storeNote: "progress is stored in this browser",
+  resetSet: "Restart this set", resetAll: "Restart all sets", sure: "Reset progress? Click again to confirm.",
+  sideTheory: "Theory and tips", tables: "Tables", cheat: "Quick reference", order: "Clause order",
+  schema: [
+    ['calls', "one row per call", [['call_id', "call number"], ['call_date', "date, YYYY-MM-DD"], ['status', "how the call ended"], ['duration_sec', "duration in seconds"], ['extension_days', "extension length in days, often empty"], ['amount_due', "amount due"]], 1],
+    ['statuses', "outcome lookup table", [['status', "status name"], ['outcome', "call outcome"]], 2]
+  ],
+  cheatRows: [
+    ['SELECT … FROM …', "what to show and where to get it", 1], ['JOIN … ON a.x = b.x', "join a table", 2], ['WHERE', "which rows to keep", 1],
+    ['GROUP BY', "how to group rows", 1], ['HAVING', "which groups to keep", 1], ['ORDER BY … DESC', "sorting, DESC for descending order", 1], ['LIMIT n', "first rows", 1],
+    ['COUNT(*)', "number of rows", 1], ['SUM(x), AVG(x)', "sum, average", 1], ['MIN(x), MAX(x)', "minimum, maximum", 1],
+    ['ROUND(AVG(x), 1)', "average, one decimal place", 1], ["ROUND(100.0 * COUNT(*) / total, 1)", "percentage share", 1],
+    ['x = 1 OR x = 2', "repeat the column name", 1], ["IN ('a', 'b')", "one of the listed values", 1], ['IS NULL', "empty cell", 1], ["expression AS name", "column name", 1],
+    ['DISTINCT', "without duplicates", 2], ['BETWEEN a AND b', "inclusive range", 2], ["LIKE '%text%'", "search for part of a text", 2],
+    ['CASE WHEN … THEN … ELSE … END', "conditional label", 2], ['(SELECT …)', "subquery as a value", 2]
+  ],
+  theoryTitle: "Theory and tips", tabTheory: "Theory", tabTips: "Tips", search: "Find a term", searchLabel: "Search theory", close: "Close", nothing: "Nothing found. Try another word.", general: "General form", more: "… more rows: ",
+  // checker
+  c: {
+    names: "The numbers are correct. Name column {n} by adding AS {name} after the expression, without quotes.",
+    noOn: "The query has a JOIN but no ON condition. Without it, every row in calls is paired with every row in statuses, producing 12 times as many rows. Add ON calls.status = statuses.status.",
+    cols: "The result has {a} columns, but {b} are required. Check the list after SELECT. ", colsMore: "It contains an extra column.", colsLess: "A column is missing.",
+    rowsN: "The result has {a} rows, but {b} are required. ",
+    havingPlain: "HAVING uses an ordinary column without an aggregate function. SQLite accepts this, but compares a value from one row in each group, so some groups are lost. Use an aggregate in HAVING, such as COUNT, SUM, AVG, MIN or MAX.",
+    extraGroup: "This task needs no grouping. The aggregate applies to all selected rows together. Remove GROUP BY.",
+    needGroup: "Grouping may be missing. Check GROUP BY.", needHaving: "Group filtering may be missing. Use HAVING.", needWhere: "A row filter may be missing. Check WHERE.",
+    needLimit: "LIMIT may be missing.", needDistinct: "There may be duplicates. Use DISTINCT.", needJoin: "The join to the lookup table may be missing. Check JOIN … ON.",
+    checkWhere: "Check the condition in WHERE.", checkHaving: "Check the condition in HAVING.", checkBoth: "Check the conditions in WHERE and HAVING.", checkGroup: "Check which column is used for grouping.", checkLimit: "Check the number after LIMIT.", checkAny: "Check the condition and grouping.",
+    colOrder: "The columns are correct but in a different order. The SELECT list determines their order, with the first expression producing the first column.",
+    rowOrder: "The rows match but are in a different order. Check the column and direction in ORDER BY.", noOrder: "The rows match but are not sorted. Add ORDER BY.",
+    colDiff: "The row and column counts are correct, but values in column {n} differ. ", colsDiff: "The row and column counts are correct, but values in columns {n} differ. ", and: " and ",
+    round: "The numbers are close. Check the number of decimal places requested.", formula: "Check the formula in this column.", which: "Check that the right column or function is in this position.",
+    mixed: "The counts and values look right, but the rows are combined differently. "
+  }
+};
+
+// ---------- tasks, guided mode, English ----------
+// Fields: id, title, why (what the construct does), ask (string, or array = list of requirements), pat (pattern line),
+// th (theory blocks), sol (reference query), show (text put into the editor by "show solution" when it differs from sol),
+// ordered, names (required column names by position), hint.
+// {{SQL}} inside a text is replaced with the first value of that query, so numbers never go stale.
+// Lessons name the clause to use and show a syntax example for each new construct.
+// Practices use customer wording and have no pattern lines.
+(function () {
+  var L1 = [
+    { id: 'b1', title: "Select columns", th: ['select', 'limit'],
+      why: "Every read query starts with two clauses. SELECT lists the columns to show, and FROM names the table. LIMIT at the very end keeps only the first rows, making it easy to inspect a table without displaying all of it.",
+      ask: "Show call_id, status and duration_sec for the first five rows of calls.",
+      pat: "SELECT column_1, column_2 FROM table LIMIT number;",
+      sol: 'SELECT call_id, status, duration_sec FROM calls LIMIT 5;', ordered: false,
+      hint: "Start with SELECT call_id, status, duration_sec, then FROM calls, and finish with LIMIT 5. End the query with a semicolon." },
+    { id: 'r1', title: "Filter rows", th: ['where'],
+      why: "WHERE keeps only rows that meet the condition. Put text in single quotes and leave numbers unquoted.",
+      ask: `Show call_id and duration_sec for calls with status wrong_person. The result should contain {{SELECT COUNT(*) FROM calls WHERE status = 'wrong_person'}} rows.`,
+      pat: `SELECT columns FROM table WHERE column = 'value';`,
+      sol: `SELECT call_id, duration_sec FROM calls WHERE status = 'wrong_person';`, ordered: false,
+      hint: `Put two comma-separated columns after SELECT, then FROM calls and the condition WHERE status = 'wrong_person'.` },
+    { id: 'r2', title: "Calls on one day", th: ['agg', 'where'],
+      why: "COUNT(*) counts rows. With WHERE, only rows that meet the condition are counted. Dates in this table are stored as YYYY-MM-DD text, so quote them too.",
+      ask: "How many calls took place on September 10? The date is stored as 2026-09-10. Return one number.",
+      pat: "SELECT COUNT(*) FROM table WHERE condition;",
+      sol: `SELECT COUNT(*) FROM calls WHERE call_date = '2026-09-10';`, ordered: true,
+      hint: `Put COUNT(*) after SELECT and add WHERE call_date = '2026-09-10'. The date goes in single quotes because it is text.` },
+    { id: 'b2', title: "Count by group", th: ['groupby', 'agg'],
+      why: "GROUP BY collects rows with the same column value into groups, and COUNT(*) counts each group separately. Include the grouping column in SELECT so you can see which group each count belongs to.",
+      ask: "Group the calls by status and count the calls in each group. Return two columns, status and call count. No sorting is needed.",
+      pat: "SELECT column, COUNT(*) FROM table GROUP BY column;",
+      sol: 'SELECT status, COUNT(*) FROM calls GROUP BY status;', ordered: false,
+      hint: "Start with SELECT status, COUNT(*), then FROM calls and GROUP BY status." },
+    { id: 'b3', title: "Sorting", th: ['orderby'],
+      why: "GROUP BY does not specify row order. Only ORDER BY does: after it, name what to sort by. DESC means descending, from larger to smaller.",
+      ask: "Group calls by status and count the calls in each group. Return status and call count. Sort by call count from largest to smallest. The query from the previous task works here once you add sorting.",
+      pat: "SELECT … FROM … GROUP BY … ORDER BY expression DESC;",
+      sol: 'SELECT status, COUNT(*) FROM calls GROUP BY status ORDER BY COUNT(*) DESC;', ordered: true,
+      hint: "Start with SELECT status, COUNT(*), then FROM calls, GROUP BY status and finally ORDER BY COUNT(*) DESC." },
+    { id: 'r3', title: "Promises by day", th: ['words', 'where', 'groupby', 'orderby'],
+      why: "Clauses always follow the same order: SELECT, FROM, WHERE, GROUP BY, ORDER BY. The row condition comes before grouping: the database first filters rows, then groups them.",
+      ask: ["Select calls with status will_pay.", "Group them by date (call_date).", "Return two columns, date and call count.", "Sort by call count from largest to smallest."],
+      pat: 'SELECT … FROM … WHERE … GROUP BY … ORDER BY …;',
+      sol: `SELECT call_date, COUNT(*) FROM calls WHERE status = 'will_pay' GROUP BY call_date ORDER BY COUNT(*) DESC;`, ordered: true,
+      hint: "Clause order: SELECT call_date, COUNT(*), then FROM calls, WHERE with the status, GROUP BY call_date and finally ORDER BY COUNT(*) DESC." },
+    { id: 'r4', title: "The two rarest statuses", th: ['orderby', 'limit'],
+      why: "Without DESC after ORDER BY, sorting is ascending, from smaller to larger. You can write ASC, but it is optional. LIMIT comes after ORDER BY and keeps the first rows of the sorted result.",
+      ask: ["Group calls by status and count the calls in each group.", "Sort by call count from smallest to largest.", "Keep the first two rows. These are the two rarest statuses."],
+      pat: "SELECT … FROM … GROUP BY … ORDER BY expression LIMIT number;",
+      sol: 'SELECT status, COUNT(*) FROM calls GROUP BY status ORDER BY COUNT(*) LIMIT 2;', ordered: true,
+      hint: "Group by status, sort by COUNT(*) without DESC, and finish with LIMIT 2." },
+    { id: 'r5', title: "Status shares for one day", th: ['percent', 'round'],
+      why: "A share is a part divided by the whole. Here the part is the number of rows in a group, COUNT(*). The whole is the total number of rows used as the denominator. Multiplying by 100.0 converts the result to a percentage, and ROUND rounds it. Use a decimal point in 100.0 to preserve the fractional part.",
+      ask: ["Select calls from September 8 (2026-09-08) and group them by status.", "Return three columns: status, call count and percentage share to one decimal place. There were 470 calls that day.", "Sort by call count from largest to smallest."],
+      pat: "ROUND(100.0 * COUNT(*) / total, decimal_places)",
+      sol: `SELECT status, COUNT(*), ROUND(100.0 * COUNT(*) / 470, 1) FROM calls WHERE call_date = '2026-09-08' GROUP BY status ORDER BY COUNT(*) DESC;`, ordered: true,
+      hint: "Calculate the share as ROUND(100.0 * COUNT(*) / 470, 1). The date condition goes in WHERE, before GROUP BY." },
+    { id: 'u1', title: "Sum values", th: ['agg'],
+      why: "COUNT(*) counts rows, while SUM adds the numbers in a column. Put the column to sum in the parentheses.",
+      ask: "Calculate the total amount due across all calls. The column is amount_due. Return one number.",
+      pat: "SELECT SUM(column) FROM table;",
+      sol: 'SELECT SUM(amount_due) FROM calls;', ordered: true,
+      hint: "Put amount_due inside SUM." },
+    { id: 'u2', title: "Find the average", th: ['agg', 'round'],
+      why: "AVG calculates the average of a column. The result often has many decimal places, so wrap it in ROUND. AVG takes one column, while ROUND takes the value to round and the number of decimal places.",
+      ask: "Find the average call duration in seconds (duration_sec) and round it to one decimal place. Return one number.",
+      pat: "ROUND(AVG(column), decimal_places)",
+      sol: 'SELECT ROUND(AVG(duration_sec), 1) FROM calls;', ordered: true,
+      hint: "Start with AVG(duration_sec), then wrap it in ROUND: ROUND(AVG(duration_sec), 1)." },
+    { id: 'u3', title: "Minimum and maximum", th: ['agg'],
+      why: "MIN returns the smallest column value and MAX the largest. You can put several such functions in one SELECT, separated by commas.",
+      ask: "Show the duration of the shortest and longest call. Return two columns, minimum first and maximum second.",
+      pat: "SELECT MIN(column), MAX(column) FROM table;",
+      sol: 'SELECT MIN(duration_sec), MAX(duration_sec) FROM calls;', ordered: true,
+      hint: "After SELECT, write MIN(duration_sec), MAX(duration_sec)." },
+    { id: 't1', title: "Aggregate without groups", th: ['groupby', 'agg'],
+      why: "Not every query with COUNT or AVG needs GROUP BY. When the aggregate covers all selected rows together, there is nothing to group and the result has one row.",
+      ask: "How many calls lasted more than 60 seconds, and what was their average amount due? Return one row with two columns, call count and average amount (amount_due) rounded to a whole number.",
+      pat: "SELECT COUNT(*), ROUND(AVG(column), 0) FROM table WHERE condition;",
+      sol: 'SELECT COUNT(*), ROUND(AVG(amount_due), 0) FROM calls WHERE duration_sec > 60;', ordered: true,
+      hint: "Start with SELECT COUNT(*), ROUND(AVG(amount_due), 0), then FROM calls and WHERE duration_sec > 60. GROUP BY is not needed here." },
+    { id: 'u4', title: "Group averages and column names", th: ['as', 'groupby', 'round'],
+      why: "SUM, AVG, MIN and MAX work with GROUP BY just like COUNT(*), calculating each group separately. AS gives a column a short name that you can then use in ORDER BY. Write the name without quotes.",
+      ask: ["Group calls by status and find the average duration (duration_sec) for each group to one decimal place.", "Name the second column avg_sec.", "Sort by it from largest to smallest."],
+      pat: "SELECT column, expression AS name FROM table GROUP BY column ORDER BY name DESC;",
+      sol: 'SELECT status, ROUND(AVG(duration_sec), 1) AS avg_sec FROM calls GROUP BY status ORDER BY avg_sec DESC;', ordered: true, names: { 1: 'avg_sec' },
+      hint: "After SELECT: status, ROUND(AVG(duration_sec), 1) AS avg_sec. Then FROM calls, GROUP BY status and finally ORDER BY avg_sec DESC." },
+    { id: 'u5', title: "Greater and less", th: ['where'],
+      why: "Conditions can test more than equality. The symbols > and < mean greater than and less than, >= and <= mean greater than or equal to and less than or equal to, and <> means not equal to.",
+      ask: "Show calls that lasted more than 120 seconds. Return three columns: call_id, status and duration_sec. The result should contain {{SELECT COUNT(*) FROM calls WHERE duration_sec > 120}} rows.",
+      pat: "SELECT columns FROM table WHERE column > number;",
+      sol: 'SELECT call_id, status, duration_sec FROM calls WHERE duration_sec > 120;', ordered: false,
+      hint: "The condition is duration_sec > 120. Write the number without quotes." },
+    { id: 'u6', title: "Two conditions at once", th: ['andor'],
+      why: `AND joins conditions, and a row passes only if both are true. OR keeps a row if at least one is true. Write each condition in full, including the column name: status = 'refusal' OR status = 'other'. You cannot shorten this to status = 'refusal' OR 'other'.`,
+      ask: "How many customers promised to pay an amount of 20000 or more? The status is will_pay and the amount column is amount_due. Return one number.",
+      pat: "WHERE condition_1 AND condition_2",
+      sol: `SELECT COUNT(*) FROM calls WHERE status = 'will_pay' AND amount_due >= 20000;`, ordered: true,
+      hint: `After WHERE, join two conditions with AND: status = 'will_pay' AND amount_due >= 20000.` },
+    { id: 'u7', title: "One of several values", th: ['andor'],
+      why: "IN checks whether a value appears in a list. It is shorter than several conditions joined with OR. AND cannot do this: a row has only one value in the column and cannot equal two different values at once.",
+      ask: "How many calls ended in a conversation about an extension? The two statuses are extension_agreed and wants_extension. Return one number.",
+      pat: `WHERE column IN ('value_1', 'value_2')`,
+      sol: `SELECT COUNT(*) FROM calls WHERE status IN ('extension_agreed', 'wants_extension');`, ordered: true,
+      hint: `The condition is status IN ('extension_agreed', 'wants_extension'). Quote each status separately and put a comma between them.` },
+    { id: 'u8', title: "Missing values", th: ['null'],
+      why: "An empty database cell is called NULL. An ordinary comparison does not work: extension_days = NULL will find nothing. Use IS NULL or IS NOT NULL for missing values.",
+      ask: "How many calls have an extension length recorded, meaning extension_days is not empty? Return one number.",
+      pat: "WHERE column IS NOT NULL",
+      sol: 'SELECT COUNT(*) FROM calls WHERE extension_days IS NOT NULL;', ordered: true,
+      hint: "The condition is extension_days IS NOT NULL. No equals sign is needed." },
+    { id: 'u10', title: "Count a column", th: ['agg', 'null'],
+      why: "COUNT with an asterisk counts all rows. With a column name in parentheses, it counts only rows where that column has a value, skipping empty cells.",
+      ask: "Return two numbers in one row: the total number of calls and how many have an extension length (extension_days). No WHERE condition is needed.",
+      pat: "SELECT COUNT(*), COUNT(column) FROM table;",
+      sol: 'SELECT COUNT(*), COUNT(extension_days) FROM calls;', ordered: true,
+      hint: 'SELECT COUNT(*), COUNT(extension_days) FROM calls;' },
+    { id: 'u9', title: "Filter groups", th: ['having'],
+      why: "WHERE filters rows before grouping and knows nothing about COUNT(*). To filter the counted groups, put HAVING after GROUP BY.",
+      ask: ["Group calls by status.", "Keep only groups with more than 100 calls.", "Return two columns, status and call count.", "Sort by call count from largest to smallest."],
+      pat: "SELECT … FROM … GROUP BY column HAVING COUNT(*) > number ORDER BY …;",
+      sol: 'SELECT status, COUNT(*) FROM calls GROUP BY status HAVING COUNT(*) > 100 ORDER BY COUNT(*) DESC;', ordered: true,
+      hint: "Start with SELECT status, COUNT(*), then FROM calls and GROUP BY status. Next add HAVING COUNT(*) > 100 and finally ORDER BY COUNT(*) DESC." },
+    { id: 'w1', title: "Row conditions and group conditions", th: ['having', 'where'],
+      why: "WHERE and HAVING are easy to confuse. WHERE checks each row before grouping and uses ordinary columns. HAVING checks the resulting groups and uses COUNT, SUM, AVG, MIN or MAX. A query can contain both.",
+      ask: ["Keep only calls longer than 30 seconds. This is the row condition.", "Group them by status.", "Keep groups with more than 100 such calls. This is the group condition.", "Return status and call count in two columns. Sort by call count from largest to smallest."],
+      pat: "SELECT … FROM … WHERE row_condition GROUP BY … HAVING group_condition ORDER BY …;",
+      sol: 'SELECT status, COUNT(*) FROM calls WHERE duration_sec > 30 GROUP BY status HAVING COUNT(*) > 100 ORDER BY COUNT(*) DESC;', ordered: true,
+      hint: "Put WHERE duration_sec > 30 before GROUP BY status, HAVING COUNT(*) > 100 after it, and ORDER BY COUNT(*) DESC at the end." }
+  ];
+
+  var P1 = [
+    { id: 'q1', title: "Silence on the line", th: ['agg', 'where'],
+      ask: "The client asks how many calls ended with status silence. Return one number.",
+      sol: `SELECT COUNT(*) FROM calls WHERE status = 'silence';`, ordered: true,
+      hint: `Use COUNT(*) and the condition WHERE status = 'silence'.` },
+    { id: 'a2', title: "Days from quietest to busiest", th: ['groupby', 'orderby'],
+      ask: "How many calls took place each day? Return date and count. Show days from quietest to busiest.",
+      sol: 'SELECT call_date, COUNT(*) FROM calls GROUP BY call_date ORDER BY COUNT(*);', ordered: true,
+      hint: "Use GROUP BY call_date and ORDER BY COUNT(*) without DESC. Without that word, sorting goes from smaller to larger." },
+    { id: 'q2', title: "Extension lengths from rarest to most common", th: ['where', 'groupby', 'orderby'],
+      ask: "Select only calls with status extension_agreed and count them by extension length. Return extension_days and count. Show lengths from rarest to most common.",
+      sol: `SELECT extension_days, COUNT(*) FROM calls WHERE status = 'extension_agreed' GROUP BY extension_days ORDER BY COUNT(*);`, ordered: true,
+      hint: "WHERE selects the status, GROUP BY extension_days groups the lengths, and ORDER BY COUNT(*) without DESC sorts ascending." },
+    { id: 'q3', title: "Answering machines by day", th: ['where', 'groupby'],
+      ask: "How many calls reached an answering machine (answering_machine) each day? Return date and count. Row order does not matter.",
+      sol: `SELECT call_date, COUNT(*) FROM calls WHERE status = 'answering_machine' GROUP BY call_date;`, ordered: false,
+      hint: "Put the status condition in WHERE and group by call_date." },
+    { id: 'q4', title: "Shares for September 9", th: ['percent', 'round'],
+      ask: ["For calls on September 9 (2026-09-09), show status, count and percentage share to two decimal places.", "There were 540 calls that day.", "Order rows from the most common status to the rarest."],
+      sol: `SELECT status, COUNT(*), ROUND(100.0 * COUNT(*) / 540, 2) FROM calls WHERE call_date = '2026-09-09' GROUP BY status ORDER BY COUNT(*) DESC;`, ordered: true,
+      hint: "Use ROUND(100.0 * COUNT(*) / 540, 2) as the third column. Filter the date in WHERE, then GROUP BY status and ORDER BY COUNT(*) DESC." },
+    { id: 'c1', title: "Amount promised", th: ['agg', 'where'],
+      ask: "The client asks for the total amount customers promised to pay. Sum amount_due for calls with status will_pay. Return one number.",
+      sol: `SELECT SUM(amount_due) FROM calls WHERE status = 'will_pay';`, ordered: true,
+      hint: `Put SUM(amount_due) after SELECT and WHERE status = 'will_pay' after FROM calls.` },
+    { id: 'c3', title: "Short calls", th: ['where'],
+      ask: "How many calls lasted less than 10 seconds? Return one number.",
+      sol: 'SELECT COUNT(*) FROM calls WHERE duration_sec < 10;', ordered: true,
+      hint: "The condition is duration_sec < 10." },
+    { id: 'c5', title: "No extension length", th: ['null'],
+      ask: "How many calls have no extension length recorded, meaning extension_days is empty? Return one number.",
+      sol: 'SELECT COUNT(*) FROM calls WHERE extension_days IS NULL;', ordered: true,
+      hint: "The condition is extension_days IS NULL." },
+    { id: 'c4', title: "Long calls without a promise", th: ['andor', 'where'],
+      ask: "How many calls lasted more than 60 seconds and ended with a status other than will_pay? Return one number.",
+      sol: `SELECT COUNT(*) FROM calls WHERE duration_sec > 60 AND status <> 'will_pay';`, ordered: true,
+      hint: `Join two conditions with AND: duration_sec > 60 and status <> 'will_pay'. The operator <> means not equal to.` },
+    { id: 'c8', title: "One status or another", th: ['andor'],
+      ask: "How many calls ended with status refusal or already_paid? Return one number. A call has only one status, so join the two status conditions with OR. AND would return zero because a call cannot have both statuses. Write the full condition, including status, after OR.",
+      sol: `SELECT COUNT(*) FROM calls WHERE status = 'refusal' OR status = 'already_paid';`, ordered: true,
+      hint: `The condition is status = 'refusal' OR status = 'already_paid'. Write status in both conditions. Without it after OR, the database may report an error or silently calculate the wrong result. A shorter equivalent is status IN ('refusal', 'already_paid').` },
+    { id: 'c7', title: "Total due for extension calls", th: ['andor', 'agg'],
+      ask: "What is the total amount due for customers who discussed an extension? Use statuses extension_agreed and wants_extension. Return one number.",
+      sol: `SELECT SUM(amount_due) FROM calls WHERE status IN ('extension_agreed', 'wants_extension');`, ordered: true,
+      hint: `Put SUM(amount_due) after SELECT. There are two statuses, so use a list: status IN ('extension_agreed', 'wants_extension'). AND cannot work because each call has only one status.` },
+    { id: 'a3', title: "Calls with high amounts due", th: ['agg', 'round', 'groupby'],
+      ask: "What is the average duration of calls with an amount due of 20000 or more? Return one number to one decimal place.",
+      sol: 'SELECT ROUND(AVG(duration_sec), 1) FROM calls WHERE amount_due >= 20000;', ordered: true,
+      hint: "Use ROUND(AVG(duration_sec), 1) and WHERE amount_due >= 20000. The aggregate covers all selected rows, so no GROUP BY is needed." },
+    { id: 'c9', title: "Average amount, part one", th: ['agg', 'round'],
+      ask: "Find the average amount due across all calls and round it to a whole number. The second argument to ROUND is 0. Return one number.",
+      sol: 'SELECT ROUND(AVG(amount_due), 0) FROM calls;', ordered: true,
+      hint: "AVG calculates the average first, then ROUND rounds it: ROUND(AVG(amount_due), 0)." },
+    { id: 'c2', title: "Average amount, part two: by day", th: ['groupby', 'as'],
+      ask: "Find the average amount due (amount_due) for each day and round it to a whole number. Return date and average amount. Name the second column avg_due. Row order does not matter. The query from the previous task works here once you extend it.",
+      sol: 'SELECT call_date, ROUND(AVG(amount_due), 0) AS avg_due FROM calls GROUP BY call_date;', ordered: false, names: { 1: 'avg_due' },
+      hint: "Use SELECT call_date, ROUND(AVG(amount_due), 0) AS avg_due, then FROM calls and GROUP BY call_date. Compared with the previous query, add call_date at the start of the column list, AS avg_due after ROUND and GROUP BY call_date at the end." },
+    { id: 'c10', title: "Duration by status, part one", th: ['groupby', 'round'],
+      ask: "For each status, find the average call duration to one decimal place. Return status and average duration. No sorting or column name is needed.",
+      sol: 'SELECT status, ROUND(AVG(duration_sec), 1) FROM calls GROUP BY status;', ordered: false,
+      hint: "After SELECT: status, ROUND(AVG(duration_sec), 1). Then FROM calls and GROUP BY status." },
+    { id: 'c6', title: "Duration by status, part two: long calls only", th: ['having', 'orderby'],
+      ask: `For each status, find the average call duration to one decimal place. Keep only statuses whose average exceeds 60 seconds. Return status and average duration, from longest to shortest. The query from the previous task works here once you extend it. The result should contain {{SELECT COUNT(*) FROM (SELECT status FROM calls GROUP BY status HAVING AVG(duration_sec) > 60)}} statuses.`,
+      sol: 'SELECT status, ROUND(AVG(duration_sec), 1) FROM calls GROUP BY status HAVING AVG(duration_sec) > 60 ORDER BY AVG(duration_sec) DESC;', ordered: true,
+      hint: "Start with SELECT status, ROUND(AVG(duration_sec), 1), then FROM calls and GROUP BY status. Add HAVING AVG(duration_sec) > 60 to filter groups and ORDER BY AVG(duration_sec) DESC to sort them. The condition belongs in HAVING, not WHERE, because the average is calculated after grouping." }
+  ];
+
+  var L2 = [
+    { id: 'n1', title: "Remove duplicates", th: ['distinct'],
+      why: "DISTINCT after SELECT keeps each value once. Use it to see which values occur in a column.",
+      ask: "Which extension lengths occur in the table? Show each once. Return one column, extension_days. The empty value counts too.",
+      pat: "SELECT DISTINCT column FROM table;",
+      sol: 'SELECT DISTINCT extension_days FROM calls;', ordered: false,
+      hint: "Put DISTINCT immediately after SELECT: SELECT DISTINCT extension_days." },
+    { id: 'n2', title: "Count distinct values", th: ['distinct', 'agg'],
+      why: "Put DISTINCT inside COUNT to count distinct column values rather than rows.",
+      ask: "How many different statuses are in the table? Return one number.",
+      pat: "SELECT COUNT(DISTINCT column) FROM table;",
+      sol: 'SELECT COUNT(DISTINCT status) FROM calls;', ordered: true,
+      hint: "Inside COUNT, write DISTINCT status." },
+    { id: 'n3', title: "From and to", th: ['between'],
+      why: "BETWEEN specifies a range including both endpoints. x BETWEEN 30 AND 60 means the same as x >= 30 AND x <= 60.",
+      ask: "How many calls lasted from 30 through 60 seconds, inclusive? Return one number.",
+      pat: "WHERE column BETWEEN number_1 AND number_2",
+      sol: 'SELECT COUNT(*) FROM calls WHERE duration_sec BETWEEN 30 AND 60;', ordered: true,
+      hint: "The condition is duration_sec BETWEEN 30 AND 60." },
+    { id: 'd1', title: "Date ranges", th: ['between'],
+      why: "BETWEEN also works with text. Strings are compared character by character from left to right, as in a dictionary. Dates in YYYY-MM-DD format sort chronologically because the year comes first, followed by the month and day.",
+      ask: "How many calls took place from September 8 through September 10, inclusive? The dates are 2026-09-08 and 2026-09-10. Return one number.",
+      pat: `WHERE column BETWEEN 'date_1' AND 'date_2'`,
+      sol: `SELECT COUNT(*) FROM calls WHERE call_date BETWEEN '2026-09-08' AND '2026-09-10';`, ordered: true,
+      hint: `The condition is call_date BETWEEN '2026-09-08' AND '2026-09-10'. Put the dates in single quotes.` },
+    { id: 'n4', title: "Search for part of a text", th: ['like'],
+      why: `LIKE compares text with a pattern. In a pattern, % means any number of characters, including none. The pattern '%abc%' finds anything containing abc.`,
+      ask: "How many calls ended with a status containing the word extension? Return one number.",
+      pat: `WHERE column LIKE '%text%'`,
+      sol: `SELECT COUNT(*) FROM calls WHERE status LIKE '%extension%';`, ordered: true,
+      hint: `The condition is status LIKE '%extension%'. The percent signs are on both sides because the word may appear at either end or in the middle of the name.` },
+    { id: 'k1', title: "Starts with", th: ['like'],
+      why: `The position of % changes the meaning of the pattern. Without % on the left, nothing can precede the word: 'abc%' matches only text starting with abc.`,
+      ask: "How many calls ended with a status starting with extension? Return one number. Compare it with the previous answer.",
+      pat: `WHERE column LIKE 'text%'`,
+      sol: `SELECT COUNT(*) FROM calls WHERE status LIKE 'extension%';`, ordered: true,
+      hint: `The condition is status LIKE 'extension%'. The percent sign is only on the right.` },
+    { id: 'k2', title: "Ends with", th: ['like'],
+      why: `Conversely, '%abc' matches text ending in abc. Without any percent signs, LIKE works like ordinary equality.`,
+      ask: "How many calls ended with a status ending in extension? Return one number. The last three answers should add up: the count for “contains” equals “starts with” plus “ends with”.",
+      pat: `WHERE column LIKE '%text'`,
+      sol: `SELECT COUNT(*) FROM calls WHERE status LIKE '%extension';`, ordered: true,
+      hint: `The condition is status LIKE '%extension'. The percent sign is only on the left.` },
+    { id: 'n5', title: "Sort by two columns", th: ['orderby'],
+      why: "ORDER BY can list several columns separated by commas. The first is the primary sort key and orders the entire table. The second only sorts rows with equal values in the first. DESC applies only to the column immediately before it.",
+      ask: ["Show call_id, call_date and duration_sec for calls with status refusal.", "Sort by date (call_date), earliest first.", "Within each day, sort by duration (duration_sec), longest first."],
+      pat: "ORDER BY column_1, column_2 DESC",
+      sol: `SELECT call_id, call_date, duration_sec FROM calls WHERE status = 'refusal' ORDER BY call_date, duration_sec DESC;`, ordered: true,
+      hint: "At the end of the query: ORDER BY call_date, duration_sec DESC." },
+    { id: 'o2', title: "Swap the columns", th: ['orderby'],
+      why: "The column order in ORDER BY sets priority. If duration comes first, it sorts the entire table in descending order, and date only breaks ties between calls of equal duration.",
+      ask: ["Show call_id, call_date and duration_sec for calls with status refusal.", "Sort by duration (duration_sec), longest first.", "For equal durations, put the earlier date (call_date) first.", "The query from the previous task works here once you swap the columns in ORDER BY. Compare the row order with the previous result."],
+      pat: "ORDER BY column_2 DESC, column_1",
+      sol: `SELECT call_id, call_date, duration_sec FROM calls WHERE status = 'refusal' ORDER BY duration_sec DESC, call_date;`, ordered: true,
+      hint: "At the end of the query: ORDER BY duration_sec DESC, call_date." },
+    { id: 'n6', title: "Groups by two columns", th: ['groupby', 'orderby'],
+      why: "GROUP BY can also list several columns. Each combination of values becomes a group, such as a day and an extension length.",
+      ask: ["Select calls with status extension_agreed.", "Group them by date (call_date) and extension length (extension_days).", "Return three columns: call_date, extension_days and call count.", "Sort by date, then by extension length within each day, both ascending."],
+      pat: "GROUP BY column_1, column_2 ORDER BY column_1, column_2",
+      sol: `SELECT call_date, extension_days, COUNT(*) FROM calls WHERE status = 'extension_agreed' GROUP BY call_date, extension_days ORDER BY call_date, extension_days;`, ordered: true,
+      hint: "After WHERE with the status, use GROUP BY call_date, extension_days, then ORDER BY call_date, extension_days. SELECT contains the same two columns and COUNT(*)." },
+    { id: 'n7', title: "Conditional labels", th: ['case', 'as'],
+      why: `CASE creates a new column whose value depends on a condition. Write CASE WHEN condition THEN 'one' ELSE 'another' END. Usually you give the column a name with AS.`,
+      ask: [`For calls with status wants_extension, show call_id, duration_sec and a label.`, `The label is 'long' if the call lasted more than 75 seconds, otherwise 'short'.`, "Name the label column label."],
+      pat: `CASE WHEN condition THEN 'label_1' ELSE 'label_2' END AS name`,
+      sol: `SELECT call_id, duration_sec, CASE WHEN duration_sec > 75 THEN 'long' ELSE 'short' END AS label FROM calls WHERE status = 'wants_extension';`, ordered: false, names: { 2: 'label' },
+      hint: `The third column in SELECT is CASE WHEN duration_sec > 75 THEN 'long' ELSE 'short' END AS label.` },
+    { id: 'n8', title: "Count by label", th: ['case', 'groupby'],
+      why: "You can group by a CASE label like an ordinary column: write its name in GROUP BY.",
+      ask: [`How many short and long calls are in the table? A short call lasts less than 30 seconds.`, `Create a label ('short' or 'long') named label and group calls by it.`, "Return label and call count. No sorting is needed."],
+      pat: `SELECT CASE WHEN … THEN … ELSE … END AS name, COUNT(*) FROM table GROUP BY name;`,
+      sol: `SELECT CASE WHEN duration_sec < 30 THEN 'short' ELSE 'long' END AS label, COUNT(*) FROM calls GROUP BY label;`, ordered: false, names: { 0: 'label' },
+      hint: `Use SELECT CASE WHEN duration_sec < 30 THEN 'short' ELSE 'long' END AS label, COUNT(*) and finish with GROUP BY label.` },
+    { id: 's1', title: "Subquery, part one: the inner query", th: ['subquery', 'agg'],
+      why: "The next three tasks build one query in stages. How many calls lasted longer than average? First, find the average itself with a separate query.",
+      ask: "Find the average call duration (duration_sec) across the entire table. No rounding is needed. Return one number.",
+      pat: "SELECT AVG(column) FROM table;",
+      sol: 'SELECT AVG(duration_sec) FROM calls;', ordered: true,
+      hint: 'SELECT AVG(duration_sec) FROM calls;' },
+    { id: 's2', title: "Subquery, part two: enter the number manually", th: ['subquery', 'where'],
+      why: "Now write the outer query. For now, enter the average as a number, as if you had remembered it.",
+      ask: "How many calls lasted longer than average? Enter the average as a number: {{SELECT ROUND(AVG(duration_sec), 2) FROM calls}}. Return one number.",
+      pat: "SELECT COUNT(*) FROM table WHERE column > number;",
+      sol: 'SELECT COUNT(*) FROM calls WHERE duration_sec > (SELECT AVG(duration_sec) FROM calls);', ordered: true,
+      show: 'SELECT COUNT(*) FROM calls WHERE duration_sec > {{SELECT ROUND(AVG(duration_sec), 2) FROM calls}};',
+      hint: 'SELECT COUNT(*) FROM calls WHERE duration_sec > {{SELECT ROUND(AVG(duration_sec), 2) FROM calls}};' },
+    { id: 'n9', title: "Subquery, part three: a query in place of the number", th: ['subquery'],
+      why: "A manually entered number becomes outdated when new calls are added. Replace it with the query from part one, in parentheses and without its semicolon. This is a subquery. It has its own SELECT and FROM, so FROM appears twice. The database first runs the query in parentheses, then uses its value in the condition.",
+      ask: "How many calls lasted longer than average? This time, do not enter the average as a number. Put the query from part one in its place, in parentheses. Return one number, the same as in part two. The query from the previous task works here once you replace the number with a subquery.",
+      pat: "SELECT COUNT(*) FROM table WHERE column > (SELECT AVG(column) FROM table);",
+      sol: 'SELECT COUNT(*) FROM calls WHERE duration_sec > (SELECT AVG(duration_sec) FROM calls);', ordered: true,
+      hint: "The condition is duration_sec > (SELECT AVG(duration_sec) FROM calls). The subquery goes in parentheses in place of the number." },
+    { id: 'n10', title: "A share without a manually entered total", th: ['subquery', 'percent'],
+      why: "In lesson one, we entered the total call count in the share formula ourselves. SQL has no variable here to store and retrieve it, so put the subquery directly in place of the number. The outer COUNT(*) counts rows in each group, while the inner COUNT(*) counts the whole table because its query has its own FROM and no GROUP BY.",
+      ask: ["Group calls by status.", "Return three columns: status, call count and percentage share to one decimal place.", "Get the total call count with a subquery.", "Sort by call count from largest to smallest."],
+      pat: "ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM table), decimal_places)",
+      sol: 'SELECT status, COUNT(*), ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM calls), 1) FROM calls GROUP BY status ORDER BY COUNT(*) DESC;', ordered: true,
+      hint: "The share formula uses a subquery in place of the number: ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM calls), 1)." },
+    { id: 's4', title: "A subquery with its own condition", th: ['subquery'],
+      why: "A subquery is a complete query and can include WHERE and other clauses. It does not inherit the outer query's condition. If both need the condition, write it twice.",
+      ask: "How many calls with status will_pay lasted longer than the average for will_pay calls? Calculate the average in a subquery with the same status condition. Return one number.",
+      pat: "WHERE condition AND column > (SELECT AVG(column) FROM table WHERE condition)",
+      sol: `SELECT COUNT(*) FROM calls WHERE status = 'will_pay' AND duration_sec > (SELECT AVG(duration_sec) FROM calls WHERE status = 'will_pay');`, ordered: true,
+      hint: `The condition status = 'will_pay' appears twice, in the outer WHERE and inside the parentheses. In full: WHERE status = 'will_pay' AND duration_sec > (SELECT AVG(duration_sec) FROM calls WHERE status = 'will_pay').` },
+    { id: 's5', title: "A share of selected rows", th: ['subquery', 'percent'],
+      why: "The same principle applies to the share formula. Now the subquery has a condition too. If the outer query selects only part of the table, the denominator must count rows in that same part.",
+      ask: ["Select calls from September 9 (2026-09-09) and group them by status.", "Return three columns: status, call count and percentage of all calls that day to one decimal place.", "Get the day's total with a subquery using the same date condition.", "Sort by call count from largest to smallest."],
+      pat: "ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM table WHERE condition), decimal_places)",
+      sol: `SELECT status, COUNT(*), ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM calls WHERE call_date = '2026-09-09'), 1) FROM calls WHERE call_date = '2026-09-09' GROUP BY status ORDER BY COUNT(*) DESC;`, ordered: true,
+      hint: `Write the date condition twice, in the outer WHERE and in the subquery: (SELECT COUNT(*) FROM calls WHERE call_date = '2026-09-09').` },
+    { id: 'j0', title: "What happens without ON", th: ['join'],
+      why: "The second table, statuses, has 12 rows, one per status, with the call outcome in the outcome column. JOIN pairs rows from one table with rows from the other. Without a condition specifying which rows match, every call is paired with every lookup row. SQLite reports no error, but the result has 12 times as many rows.",
+      ask: "Try it yourself: join calls and statuses without a condition and count the rows. Return one number. Compare it with the number of calls in calls: {{SELECT COUNT(*) FROM calls}}.",
+      pat: "SELECT COUNT(*) FROM table_1 JOIN table_2;",
+      sol: 'SELECT COUNT(*) FROM calls JOIN statuses;', ordered: true,
+      hint: 'SELECT COUNT(*) FROM calls JOIN statuses;' },
+    { id: 'n11', title: "Join two tables", th: ['join'],
+      why: "ON specifies which rows match: each call is paired with the lookup row that has the same status. This adds outcome to each call. Since status exists in both tables, prefix it with the table name: calls.status.",
+      ask: ["Join calls to the lookup table by status.", "Return three columns: call_id, calls.status and outcome.", `Keep only calls longer than 140 seconds. The result should contain {{SELECT COUNT(*) FROM calls WHERE duration_sec > 140}} rows.`],
+      pat: "FROM table_1 JOIN table_2 ON table_1.column = table_2.column",
+      sol: 'SELECT call_id, calls.status, outcome FROM calls JOIN statuses ON calls.status = statuses.status WHERE duration_sec > 140;', ordered: false,
+      hint: "After FROM calls, add JOIN statuses ON calls.status = statuses.status. In SELECT, write calls.status so the database knows which table you mean." },
+    { id: 'n12', title: "Count using a lookup column", th: ['join', 'groupby'],
+      why: "After the join, columns from the second table can be used for grouping, filtering and sorting. The outcome is in statuses, while the rows being counted are in calls. The join is therefore needed even if the result shows a column from only one table.",
+      ask: ["Join calls to the lookup table.", "Group them by outcome.", "Return outcome and call count.", "Sort by call count from largest to smallest."],
+      pat: "FROM table_1 JOIN table_2 ON table_1.column = table_2.column GROUP BY column",
+      sol: 'SELECT outcome, COUNT(*) FROM calls JOIN statuses ON calls.status = statuses.status GROUP BY outcome ORDER BY COUNT(*) DESC;', ordered: true,
+      hint: "Start with FROM calls JOIN statuses ON calls.status = statuses.status, then GROUP BY outcome and ORDER BY COUNT(*) DESC." },
+    { id: 'n13', title: "Filter using a lookup column", th: ['join', 'where'],
+      why: "A WHERE condition can use a column from the joined table too. WHERE comes after the complete join, including ON.",
+      ask: "What is the total amount due (amount_due) for calls with outcome success? Return one number.",
+      pat: "FROM table_1 JOIN table_2 ON … WHERE condition",
+      sol: `SELECT SUM(amount_due) FROM calls JOIN statuses ON calls.status = statuses.status WHERE outcome = 'success';`, ordered: true,
+      hint: `Use the same join, then WHERE outcome = 'success'. Put SUM(amount_due) in SELECT.` }
+  ];
+
+  var P2 = [
+    { id: 'm1', title: "Call dates", th: ['distinct'],
+      ask: "On which days were calls made? Show each date once. Return one column.",
+      sol: 'SELECT DISTINCT call_date FROM calls;', ordered: false,
+      hint: 'SELECT DISTINCT call_date.' },
+    { id: 'm2', title: "Amounts in a range", th: ['between'],
+      ask: "How many calls have an amount due from 10000 through 20000, inclusive? Return one number.",
+      sol: 'SELECT COUNT(*) FROM calls WHERE amount_due BETWEEN 10000 AND 20000;', ordered: true,
+      hint: "The condition is amount_due BETWEEN 10000 AND 20000." },
+    { id: 'm12', title: "Three consecutive days", th: ['between', 'agg'],
+      ask: "What is the total amount due for calls from September 7 through September 9, inclusive? The dates are 2026-09-07 and 2026-09-09. Return one number.",
+      sol: `SELECT SUM(amount_due) FROM calls WHERE call_date BETWEEN '2026-09-07' AND '2026-09-09';`, ordered: true,
+      hint: `Use SUM(amount_due) and the condition call_date BETWEEN '2026-09-07' AND '2026-09-09'.` },
+    { id: 'm3', title: "Statuses starting with w", th: ['like'],
+      ask: "How many calls ended with a status whose name starts with w? Return one number.",
+      sol: `SELECT COUNT(*) FROM calls WHERE status LIKE 'w%';`, ordered: true,
+      hint: `The pattern 'w%' means w followed by anything. The percent sign is only on the right. The pattern '%w%' would also match the w in answering_machine.` },
+    { id: 'm4', title: "Average duration by day", th: ['groupby', 'as', 'orderby'],
+      ask: "Find the average call duration for each day to one decimal place. Return date and average, naming the second column avg_sec. Show days from shortest to longest average duration.",
+      sol: 'SELECT call_date, ROUND(AVG(duration_sec), 1) AS avg_sec FROM calls GROUP BY call_date ORDER BY AVG(duration_sec);', ordered: true, names: { 1: 'avg_sec' },
+      hint: "Use SELECT call_date, ROUND(AVG(duration_sec), 1) AS avg_sec, then GROUP BY call_date and ORDER BY AVG(duration_sec) without DESC." },
+    { id: 'm5', title: "High amounts, part one", th: ['case', 'groupby'],
+      ask: `Divide calls into two groups by amount due: 'big' for 20000 or more, otherwise 'regular'. Count calls in each group. Return two columns: the label, named label, and the count. Row order does not matter.`,
+      sol: `SELECT CASE WHEN amount_due >= 20000 THEN 'big' ELSE 'regular' END AS label, COUNT(*) FROM calls GROUP BY label;`, ordered: false, names: { 0: 'label' },
+      hint: `Use CASE WHEN amount_due >= 20000 THEN 'big' ELSE 'regular' END AS label, then COUNT(*), and finish with GROUP BY label.` },
+    { id: 'm6', title: "High amounts, part two: three groups", th: ['case'],
+      ask: `Divide calls into three groups by amount due (amount_due): 'small' below 10000, 'large' above 20000 and 'medium' otherwise. CASE can have several WHEN clauses; the first match wins. Count calls in each group. Return two columns: the label, named label, and the count. Row order does not matter. The query from the previous task works here once you add another condition to CASE.`,
+      sol: `SELECT CASE WHEN amount_due < 10000 THEN 'small' WHEN amount_due > 20000 THEN 'large' ELSE 'medium' END AS label, COUNT(*) FROM calls GROUP BY label;`, ordered: false, names: { 0: 'label' },
+      hint: `CASE WHEN amount_due < 10000 THEN 'small' WHEN amount_due > 20000 THEN 'large' ELSE 'medium' END AS label.` },
+    { id: 'm7', title: "Amounts above average", th: ['subquery'],
+      ask: "How many calls have an amount due above the table average? Calculate the average in a subquery. Return one number.",
+      sol: 'SELECT COUNT(*) FROM calls WHERE amount_due > (SELECT AVG(amount_due) FROM calls);', ordered: true,
+      hint: "The condition is amount_due > (SELECT AVG(amount_due) FROM calls)." },
+    { id: 'm13', title: "Shares of extension lengths", th: ['subquery', 'percent', 'null'],
+      ask: ["Select calls with an extension length recorded.", "Show length, call count and percentage share to one decimal place of all calls with a recorded length.", "Get the total with a subquery using the same condition.", "Order rows from most common length to rarest."],
+      sol: 'SELECT extension_days, COUNT(*), ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM calls WHERE extension_days IS NOT NULL), 1) FROM calls WHERE extension_days IS NOT NULL GROUP BY extension_days ORDER BY COUNT(*) DESC;', ordered: true,
+      hint: "The condition extension_days IS NOT NULL appears twice, in the outer WHERE and in the subquery (SELECT COUNT(*) FROM calls WHERE extension_days IS NOT NULL)." },
+    { id: 'm8', title: "No contact by day", th: ['join', 'where', 'groupby'],
+      ask: "How many calls with outcome no_contact took place each day? The outcome is in statuses. Return date and count. Row order does not matter.",
+      sol: `SELECT call_date, COUNT(*) FROM calls JOIN statuses ON calls.status = statuses.status WHERE outcome = 'no_contact' GROUP BY call_date;`, ordered: false,
+      hint: `Use FROM calls JOIN statuses ON calls.status = statuses.status, then WHERE outcome = 'no_contact' and GROUP BY call_date.` },
+    { id: 'm14', title: "Outcomes from rarest to most common", th: ['join', 'orderby'],
+      ask: "How many calls had each outcome? Return outcome and count. Show outcomes from rarest to most common.",
+      sol: 'SELECT outcome, COUNT(*) FROM calls JOIN statuses ON calls.status = statuses.status GROUP BY outcome ORDER BY COUNT(*);', ordered: true,
+      hint: "Join the tables, then GROUP BY outcome and ORDER BY COUNT(*) without DESC." },
+    { id: 'm9', title: "Duration by outcome", th: ['join', 'round', 'orderby'],
+      ask: "Find the average call duration for each outcome to one decimal place. Return outcome and average. Show outcomes from longest to shortest average duration.",
+      sol: 'SELECT outcome, ROUND(AVG(duration_sec), 1) FROM calls JOIN statuses ON calls.status = statuses.status GROUP BY outcome ORDER BY AVG(duration_sec) DESC;', ordered: true,
+      hint: "Join the tables, then GROUP BY outcome and ORDER BY AVG(duration_sec) DESC. In SELECT, use outcome, ROUND(AVG(duration_sec), 1)." },
+    { id: 'm10', title: "Outcome shares", th: ['join', 'subquery', 'percent'],
+      ask: ["Show outcome, call count and percentage share to one decimal place.", "Get the total call count with a subquery.", "Order rows from most common outcome to rarest."],
+      sol: 'SELECT outcome, COUNT(*), ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM calls), 1) FROM calls JOIN statuses ON calls.status = statuses.status GROUP BY outcome ORDER BY COUNT(*) DESC;', ordered: true,
+      hint: "Take the outcome-count query from lesson two and add a third column: ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM calls), 1)." },
+    { id: 'm11', title: "Long calls without an extension length", th: ['andor', 'null'],
+      ask: "How many calls lasted more than 100 seconds and have no extension length recorded? Return one number.",
+      sol: 'SELECT COUNT(*) FROM calls WHERE duration_sec > 100 AND extension_days IS NULL;', ordered: true,
+      hint: "Join two conditions with AND: duration_sec > 100 and extension_days IS NULL." }
+  ];
+
+  var L3 = [
+    { id: 'g1', title: "Common statuses on one day", th: ['words', 'where', 'having'],
+      why: "There is nothing new here, only assembly. It helps to follow the order of execution: which rows to select, how to group them, which groups to keep and how to sort them.",
+      ask: ["Select calls from September 8 (2026-09-08).", "Group them by status.", "Keep only groups with more than 20 calls.", "Return status and call count.", "Sort by call count from largest to smallest."],
+      pat: 'SELECT … FROM … WHERE … GROUP BY … HAVING … ORDER BY …;',
+      sol: `SELECT status, COUNT(*) FROM calls WHERE call_date = '2026-09-08' GROUP BY status HAVING COUNT(*) > 20 ORDER BY COUNT(*) DESC;`, ordered: true,
+      hint: `Use WHERE call_date = '2026-09-08', then GROUP BY status, HAVING COUNT(*) > 20 and ORDER BY COUNT(*) DESC.` },
+    { id: 'g2', title: "Statuses with a high average amount", th: ['having', 'as', 'round'],
+      why: "The filter uses an average, which is calculated after grouping. Put the condition in HAVING.",
+      ask: ["Group calls by status.", "Keep only groups with an average amount due (amount_due) above 16500.", "Return status and the average amount rounded to a whole number, named avg_due.", "Sort by average amount from largest to smallest."],
+      sol: 'SELECT status, ROUND(AVG(amount_due), 0) AS avg_due FROM calls GROUP BY status HAVING AVG(amount_due) > 16500 ORDER BY AVG(amount_due) DESC;', ordered: true, names: { 1: 'avg_due' },
+      hint: "Use GROUP BY status, then HAVING AVG(amount_due) > 16500 and ORDER BY AVG(amount_due) DESC. In SELECT: status, ROUND(AVG(amount_due), 0) AS avg_due." },
+    { id: 'g3', title: "Three duration groups with shares", th: ['case', 'subquery', 'percent'],
+      why: "This query combines a CASE label, counts by label and a share calculated with a subquery. Each part is familiar. The SELECT list sets the column order: what you write first becomes the first column.",
+      ask: [`Divide calls into three types: 'short' below 10 seconds, 'long' above 60 seconds and 'medium' otherwise.`, "Name the label column label and group calls by it.", "Return three columns in this order: label, call count and percentage share to one decimal place.", "Get the total with a subquery. No sorting is needed."],
+      sol: `SELECT CASE WHEN duration_sec < 10 THEN 'short' WHEN duration_sec > 60 THEN 'long' ELSE 'medium' END AS label, COUNT(*), ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM calls), 1) FROM calls GROUP BY label;`, ordered: false, names: { 0: 'label' },
+      hint: `The first column is CASE WHEN duration_sec < 10 THEN 'short' WHEN duration_sec > 60 THEN 'long' ELSE 'medium' END AS label. The third is ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM calls), 1). Finish with GROUP BY label.` },
+    { id: 'g4', title: "Outcomes by day", th: ['join', 'groupby', 'orderby'],
+      why: "The join supplies outcome. Then group by two columns and sort by two criteria in different directions.",
+      ask: ["Join calls to the lookup table.", "Group them by two columns: date (call_date) and outcome.", "Return three columns: call_date, outcome and call count.", "Sort by date from earliest to latest, then within each day by call count from largest to smallest."],
+      sol: 'SELECT call_date, outcome, COUNT(*) FROM calls JOIN statuses ON calls.status = statuses.status GROUP BY call_date, outcome ORDER BY call_date, COUNT(*) DESC;', ordered: true,
+      hint: "Use FROM calls JOIN statuses ON calls.status = statuses.status, then GROUP BY call_date, outcome and ORDER BY call_date, COUNT(*) DESC." },
+    { id: 'g5', title: "Amounts by outcome", th: ['join', 'where', 'agg'],
+      why: "Several aggregate functions in one SELECT operate on the same groups.",
+      ask: ["Join calls to the lookup table.", "Remove rows with outcome no_contact.", "Group the remaining rows by outcome.", "Return three columns: outcome, call count and total amount due (amount_due).", "Sort by total amount from largest to smallest."],
+      sol: `SELECT outcome, COUNT(*), SUM(amount_due) FROM calls JOIN statuses ON calls.status = statuses.status WHERE outcome <> 'no_contact' GROUP BY outcome ORDER BY SUM(amount_due) DESC;`, ordered: true,
+      hint: `Join the tables, then WHERE outcome <> 'no_contact', GROUP BY outcome and ORDER BY SUM(amount_due) DESC.` },
+    { id: 'g6', title: "Successful calls longer than average", th: ['join', 'subquery', 'andor'],
+      why: "The subquery calculates the average across the whole table. The outer query filters rows by outcome and that average. Both conditions test individual rows, so both go in WHERE. No groups are involved, and HAVING is unnecessary.",
+      ask: "How many calls with outcome success lasted longer than the average duration across the whole table? Return one number.",
+      sol: `SELECT COUNT(*) FROM calls JOIN statuses ON calls.status = statuses.status WHERE outcome = 'success' AND duration_sec > (SELECT AVG(duration_sec) FROM calls);`, ordered: true,
+      hint: `After the join, use two conditions with AND: outcome = 'success' and duration_sec > (SELECT AVG(duration_sec) FROM calls).` },
+    { id: 'g7', title: "Status variety by day", th: ['distinct', 'groupby'],
+      why: "COUNT(DISTINCT …) also works within groups: it counts distinct values in each group separately.",
+      ask: "Group calls by date (call_date) and count the distinct statuses on each day. Return date and distinct status count. No sorting is needed.",
+      sol: 'SELECT call_date, COUNT(DISTINCT status) FROM calls GROUP BY call_date;', ordered: false,
+      hint: "Use SELECT call_date, COUNT(DISTINCT status) and GROUP BY call_date." },
+    { id: 'g8', title: "Three different conditions", th: ['between', 'like', 'null'],
+      why: "A date range, a text pattern and a check for a missing value can be joined with AND like any other conditions.",
+      ask: ["Count calls that meet all three conditions.", "The date is September 9 through September 10, inclusive (2026-09-09 and 2026-09-10).", "The status name contains extension.", "An extension length is recorded."],
+      sol: `SELECT COUNT(*) FROM calls WHERE call_date BETWEEN '2026-09-09' AND '2026-09-10' AND status LIKE '%extension%' AND extension_days IS NOT NULL;`, ordered: true,
+      hint: `Join three conditions with AND: call_date BETWEEN '2026-09-09' AND '2026-09-10', status LIKE '%extension%' and extension_days IS NOT NULL.` },
+    { id: 'g9', title: "A summary for the client", th: ['join', 'percent', 'having', 'as'],
+      why: "The longest query in this set. Build and run it one part at a time: join and group first, then add columns, group filtering and sorting. Check each requirement before running it.",
+      ask: ["Join calls to the lookup table and group by outcome.", "Return four columns in this order: outcome, call count, percentage share to one decimal place and average duration to one decimal place.", "Get the total for the share with a subquery.", "Name the average duration column avg_sec.", "Keep only groups with more than 100 calls.", "Sort by call count from largest to smallest."],
+      sol: 'SELECT outcome, COUNT(*), ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM calls), 1), ROUND(AVG(duration_sec), 1) AS avg_sec FROM calls JOIN statuses ON calls.status = statuses.status GROUP BY outcome HAVING COUNT(*) > 100 ORDER BY COUNT(*) DESC;', ordered: true, names: { 3: 'avg_sec' },
+      hint: "Clause order: SELECT with four columns, FROM calls JOIN statuses ON calls.status = statuses.status, GROUP BY outcome, HAVING COUNT(*) > 100, ORDER BY COUNT(*) DESC." }
+  ];
+
+  var P3 = [
+    { id: 'h1', title: "Rare statuses on September 12", th: ['where', 'having'],
+      ask: "Which statuses occurred fewer than 10 times on September 12 (2026-09-12)? Return status and count. Row order does not matter.",
+      sol: `SELECT status, COUNT(*) FROM calls WHERE call_date = '2026-09-12' GROUP BY status HAVING COUNT(*) < 10;`, ordered: false,
+      hint: "Use WHERE with the date, GROUP BY status and HAVING COUNT(*) < 10." },
+    { id: 'h2', title: "Duration by extension length", th: ['null', 'as', 'orderby'],
+      ask: ["Select calls with an extension length recorded.", "Find the average duration for each length to one decimal place.", "Return extension_days and the average named avg_sec.", "Order rows from longest to shortest average duration."],
+      sol: 'SELECT extension_days, ROUND(AVG(duration_sec), 1) AS avg_sec FROM calls WHERE extension_days IS NOT NULL GROUP BY extension_days ORDER BY AVG(duration_sec) DESC;', ordered: true, names: { 1: 'avg_sec' },
+      hint: 'WHERE extension_days IS NOT NULL, GROUP BY extension_days, ORDER BY AVG(duration_sec) DESC.' },
+    { id: 'h3', title: "Amount groups and call durations", th: ['case', 'round'],
+      ask: [`Divide calls by amount due: 'small' below 10000, 'large' above 20000 and 'medium' otherwise.`, "For each group, show the label named label, call count and average duration to one decimal place.", "Row order does not matter."],
+      sol: `SELECT CASE WHEN amount_due < 10000 THEN 'small' WHEN amount_due > 20000 THEN 'large' ELSE 'medium' END AS label, COUNT(*), ROUND(AVG(duration_sec), 1) FROM calls GROUP BY label;`, ordered: false, names: { 0: 'label' },
+      hint: "Use CASE with two WHEN clauses and ELSE, name it label, add COUNT(*) and ROUND(AVG(duration_sec), 1), and finish with GROUP BY label." },
+    { id: 'h4', title: "Best day", th: ['join', 'orderby', 'limit'],
+      ask: "Which day had the most calls with outcome success? Return one row: date and count.",
+      sol: `SELECT call_date, COUNT(*) FROM calls JOIN statuses ON calls.status = statuses.status WHERE outcome = 'success' GROUP BY call_date ORDER BY COUNT(*) DESC LIMIT 1;`, ordered: true,
+      hint: `Join the tables, then WHERE outcome = 'success', GROUP BY call_date, ORDER BY COUNT(*) DESC and LIMIT 1.` },
+    { id: 'h10', title: "Shortest conversations", th: ['orderby', 'limit', 'as'],
+      ask: "Which three statuses have the shortest average conversations? Return status and average duration to one decimal place, named avg_sec. Order from shortest to longest average duration.",
+      sol: 'SELECT status, ROUND(AVG(duration_sec), 1) AS avg_sec FROM calls GROUP BY status ORDER BY AVG(duration_sec) LIMIT 3;', ordered: true, names: { 1: 'avg_sec' },
+      hint: "Use GROUP BY status, ORDER BY AVG(duration_sec) without DESC, and finish with LIMIT 3." },
+    { id: 'h5', title: "Outcomes of long calls", th: ['join', 'subquery', 'percent'],
+      ask: ["Select calls longer than 60 seconds.", "Show outcome, count and percentage share to one decimal place of all calls longer than 60 seconds.", "Get the total with a subquery using the same condition.", "Order rows from most common outcome to rarest."],
+      sol: 'SELECT outcome, COUNT(*), ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM calls WHERE duration_sec > 60), 1) FROM calls JOIN statuses ON calls.status = statuses.status WHERE duration_sec > 60 GROUP BY outcome ORDER BY COUNT(*) DESC;', ordered: true,
+      hint: "Write duration_sec > 60 twice, in the outer WHERE and in the subquery (SELECT COUNT(*) FROM calls WHERE duration_sec > 60)." },
+    { id: 'h6', title: "Promises with high amounts", th: ['andor', 'subquery', 'having'],
+      ask: "How many calls with status will_pay or already_paid have an amount due above the table average? Return one number.",
+      sol: `SELECT COUNT(*) FROM calls WHERE status IN ('will_pay', 'already_paid') AND amount_due > (SELECT AVG(amount_due) FROM calls);`, ordered: true,
+      hint: `Use status IN ('will_pay', 'already_paid') AND amount_due > (SELECT AVG(amount_due) FROM calls). Both conditions test rows, so put them in WHERE. No grouping or HAVING is needed.` },
+    { id: 'h7', title: "Days with extensions", th: ['null', 'having', 'agg'],
+      ask: ["Select calls with an extension length recorded.", "For each day, show the date, number of such calls and their total amount due.", "Keep only days with more than 38 such calls.", "Row order does not matter."],
+      sol: 'SELECT call_date, COUNT(*), SUM(amount_due) FROM calls WHERE extension_days IS NOT NULL GROUP BY call_date HAVING COUNT(*) > 38;', ordered: false,
+      hint: 'WHERE extension_days IS NOT NULL, GROUP BY call_date, HAVING COUNT(*) > 38.' },
+    { id: 'h8', title: "Payment-related statuses", th: ['like', 'groupby', 'orderby'],
+      ask: "Show statuses whose names contain the letters pa and the call count for each. Order rows from most common to rarest.",
+      sol: `SELECT status, COUNT(*) FROM calls WHERE status LIKE '%pa%' GROUP BY status ORDER BY COUNT(*) DESC;`, ordered: true,
+      hint: `WHERE status LIKE '%pa%', GROUP BY status, ORDER BY COUNT(*) DESC.` },
+    { id: 'h9', title: "Final amount summary", th: ['join', 'andor', 'as', 'orderby'],
+      ask: ["Select only outcomes success and follow_up.", "Return four columns: outcome, call count, total amount due and average amount rounded to a whole number.", "Name the average amount column avg_due.", "Order rows from largest to smallest total amount."],
+      sol: `SELECT outcome, COUNT(*), SUM(amount_due), ROUND(AVG(amount_due), 0) AS avg_due FROM calls JOIN statuses ON calls.status = statuses.status WHERE outcome IN ('success', 'follow_up') GROUP BY outcome ORDER BY SUM(amount_due) DESC;`, ordered: true, names: { 3: 'avg_due' },
+      hint: `Join the tables, then WHERE outcome IN ('success', 'follow_up'), GROUP BY outcome and ORDER BY SUM(amount_due) DESC.` }
+  ];
+
+  // level 1 shows the short cheat sheet, level 2 the full one
+  SQLB.tasks.gentle = [
+    { id: 'l1', name: "Lesson 1", tasks: L1, level: 1,
+      note: "The basics: select columns and rows, count, group and sort. Then sum, average, minimum and maximum, column names, conditions and group filtering. Each task has a syntax example." },
+    { id: 'p1', name: "Practice 1", tasks: P1, level: 1,
+      note: "Lesson one material, from simple to complex. In the lessons, tasks explicitly say “group” and “sort”. Here questions are phrased as a client might ask them, and you identify the clauses yourself. There are no syntax examples, but easier steps lead up to the harder tasks." },
+    { id: 'l2', name: "Lesson 2", tasks: L2, level: 2,
+      note: "New material: duplicates, ranges, text search, sorting and grouping by two columns, labels, subqueries and joining two tables." },
+    { id: 'p2', name: "Practice 2", tasks: P2, level: 2,
+      note: "A mix of material from lessons one and two." },
+    { id: 'l3', name: "Lesson 3", tasks: L3, level: 2,
+      note: "Combine everything covered so far in one query. There is no new material. Each task includes a line suggesting how to approach it." },
+    { id: 'p3', name: "Practice 3", tasks: P3, level: 2,
+      note: "Everything together, without lead-up steps." }
+  ];
+})();
+
+// ---------- theory window, Russian ----------
+// Markup inside html: {code} is inline code, <pat>…</pat> is the general form, {{SQL}} is replaced with the first value
+// of that query, [[SQL]] shows the query and its live result. Numbers are computed from the data, never typed in.
+(function () {
+  SQLB.theory.blocks = [
+    { id: 'what', tag: "basics", title: "What SQL does with data", html: `
+<p>SQL is a language for querying tables. A read query leaves the table unchanged: it reads data and returns a new table containing the result. Everything such a query can do comes down to a few operations. The same words are used in documentation and job descriptions.</p>
+<ul>
+<li>Select the columns you need.</li>
+<li>Filter rows by a condition.</li>
+<li>Sort rows and limit their number.</li>
+<li>Aggregate a column: count, sum, average, minimum or maximum.</li>
+<li>Group rows and calculate an aggregate for each group.</li>
+<li>Filter groups by their aggregate.</li>
+<li>Calculate a new column: a formula, a rounded value or a conditional label.</li>
+<li>Remove duplicates.</li>
+<li>Join two tables on a common key.</li>
+<li>Use the result of one query inside another. This is called a subquery.</li>
+</ul>
+<p>SQL can also insert, update and delete rows ({INSERT}, {UPDATE}, {DELETE}) and create tables. Much of the work in analytics and support involves reading data with {SELECT}. This trainer focuses on read queries.</p>
+<h4>Practice data</h4>
+<p>The {calls} table is a call log for a voice bot that reminds customers about payments. It contains {{SELECT COUNT(*) FROM calls}} rows, one per call. The data is fictional.</p>
+[[SELECT * FROM calls LIMIT 4]]
+<p>The {statuses} table is a lookup table with {{SELECT COUNT(*) FROM statuses}} rows, one per status. Each status has a call outcome.</p>
+[[SELECT * FROM statuses LIMIT 4]]
+` },
+
+    { id: 'terms', tag: "terms", title: "Terms you will see everywhere", html: `
+<ul class="gloss">
+<li>table</li><li>row</li><li>column</li><li>value</li><li>missing value <i>(NULL)</i></li><li>condition</li><li>group</li><li>sorting</li><li>ascending, descending</li><li>duplicates</li><li>range</li><li>text pattern</li><li>column alias</li><li>join</li><li>result set</li>
+</ul>
+<h4>Parts of a query</h4>
+<dl>
+<dt>Query</dt><dd>The complete statement, from {SELECT} to the semicolon.</dd>
+<dt>Keyword</dt><dd>A word that belongs to SQL itself rather than a name from your table, such as {SELECT}, {WHERE}, {AS} or {DESC}. The database treats {select} and {SELECT} alike. Uppercase is a common convention that makes keywords easier to distinguish from table and column names.</dd>
+<dt>Clause</dt><dd>A part of a query beginning with a keyword: {SELECT}, {FROM}, {JOIN}, {WHERE}, {GROUP BY}, {HAVING}, {ORDER BY}, {LIMIT}. {HAVING} is a clause too, not a function.</dd>
+<dt>Function</dt><dd>A word with parentheses that calculates something. Aggregate functions reduce many rows to one value: {COUNT}, {SUM}, {AVG}, {MIN}, {MAX}. Ordinary functions work with each value separately, such as {ROUND}.</dd>
+<dt>Operator</dt><dd>A symbol or word that compares or combines values: {=}, {<>}, {>}, {<}, {AND}, {OR}, {IN}, {BETWEEN}, {LIKE}, {IS NULL}, as well as {+}, {-}, {*}, {/}.</dd>
+<dt>Expression</dt><dd>Any part of a query that produces a value: a column, a number, a formula such as {100.0 * COUNT(*) / 470}, or a {CASE} expression.</dd>
+<dt>Modifiers</dt><dd>{AS} gives a name, {DISTINCT} removes duplicates, and {DESC} and {ASC} specify sort direction. These are all SQL keywords.</dd>
+</dl>
+` },
+
+    { id: 'words', tag: "clause order", title: "Clause order and task wording", html: `
+<p>Clauses have a fixed order. A query need not contain every clause, but those it uses appear in this order:</p>
+<pat>SELECT …
+FROM …
+JOIN … ON …
+WHERE …
+GROUP BY …
+HAVING …
+ORDER BY …
+LIMIT …;</pat>
+<table>
+<tr><th>Clause</th><th>Purpose</th><th>Typical task wording</th></tr>
+<tr><td>{SELECT}</td><td>Specifies result columns.</td><td>show, return, two columns</td></tr>
+<tr><td>{FROM}</td><td>Names the source table.</td><td></td></tr>
+<tr><td>{JOIN … ON}</td><td>Matches rows from a second table.</td><td>join, the outcome is in the lookup table</td></tr>
+<tr><td>{WHERE}</td><td>Filters rows by a condition.</td><td>select, keep rows, remove rows</td></tr>
+<tr><td>{GROUP BY}</td><td>Groups rows with the same value.</td><td>group, for each, per day</td></tr>
+<tr><td>{HAVING}</td><td>Filters groups by a condition.</td><td>keep groups</td></tr>
+<tr><td>{ORDER BY}</td><td>Sorts the result.</td><td>sort, from … to …, the highest</td></tr>
+<tr><td>{LIMIT}</td><td>Returns only the first rows.</td><td>first rows, the two rarest</td></tr>
+</table>
+<h4>Logical execution order</h4>
+<p>{FROM} and {JOIN}, then {WHERE}, {GROUP BY}, {HAVING}, {SELECT}, {ORDER BY}, {LIMIT}. You write {SELECT} first, but the logical process starts with {FROM}. This explains three things.</p>
+<ul>
+<li>Group conditions go in {HAVING}, not {WHERE}: groups do not exist when {WHERE} is evaluated.</li>
+<li>An alias from {AS} can be used in {ORDER BY}, but should not be relied on in {WHERE}, which is evaluated before {SELECT}.</li>
+<li>{LIMIT} restricts rows at the end, after sorting.</li>
+</ul>
+` },
+
+    { id: 'select', tag: 'SELECT', title: "SELECT and FROM", en: 'select columns', html: `
+<p>{SELECT} lists the result columns, separated by commas. {FROM} names the table. A semicolon ends the statement.</p>
+<pat>SELECT column_1, column_2 FROM table;</pat>
+[[SELECT call_id, status, duration_sec FROM calls LIMIT 3]]
+<p>The {SELECT} list determines column order. The first expression produces the first column. This does not change the data itself. The asterisk in {SELECT *} means all table columns.</p>
+<h4>Common mistakes</h4>
+<ul>
+<li>A missing comma: the database reads {SELECT call_id status} as column call_id with the alias status.</li>
+<li>An extra comma before {FROM}.</li>
+</ul>
+` },
+
+    { id: 'limit', tag: 'LIMIT', title: 'LIMIT', en: 'limit', html: `
+<p>{LIMIT} keeps only the first rows of the result. It comes at the end of the query and lets you inspect a table without displaying it all.</p>
+<pat>SELECT … FROM … LIMIT number;</pat>
+[[SELECT call_id, call_date, status FROM calls LIMIT 5]]
+` },
+
+    { id: 'where', tag: 'WHERE', title: "WHERE and comparisons", en: 'filter rows', html: `
+<p>{WHERE} keeps rows that meet a condition. It comes after {FROM} and before {GROUP BY}.</p>
+<pat>SELECT … FROM table WHERE column = 'value';</pat>
+<table>
+<tr><th>Operator</th><th>Meaning</th><th>Example</th></tr>
+<tr><td>{=}</td><td>equal to</td><td>{status = 'will_pay'}</td></tr>
+<tr><td>{<>}</td><td>not equal to</td><td>{status <> 'will_pay'}</td></tr>
+<tr><td>{>} and {<}</td><td>greater than and less than</td><td>{duration_sec > 60}</td></tr>
+<tr><td>{>=} and {<=}</td><td>greater than or equal to, less than or equal to</td><td>{amount_due >= 20000}</td></tr>
+<tr><td>{IS NULL}</td><td>value is missing</td><td>{extension_days IS NULL}</td></tr>
+<tr><td>{IS NOT NULL}</td><td>value is present</td><td>{extension_days IS NOT NULL}</td></tr>
+</table>
+[[SELECT call_id, call_date, duration_sec FROM calls WHERE status = 'refusal']]
+<p>Put text in single quotes and leave numbers unquoted. Dates are stored as text in this table, so quote them too: {call_date = '2026-09-10'}. The {=} operator cannot find missing values; use {IS NULL} or {IS NOT NULL}. They have a section of their own.</p>
+<h4>Common mistakes</h4>
+<ul>
+<li>Unquoted text: the database interprets {status = will_pay} as a comparison with a column named will_pay, which does not exist.</li>
+<li>Double quotes instead of single quotes. In standard SQL, double quotes delimit identifiers such as column names.</li>
+</ul>
+` },
+
+    { id: 'agg', tag: 'COUNT, SUM, AVG', title: 'COUNT, SUM, AVG, MIN, MAX', en: 'aggregate functions', html: `
+<p>Aggregate functions reduce many rows to one value. They operate on all rows that pass {WHERE}, producing one result row when there is no grouping.</p>
+<table>
+<tr><th>Function</th><th>Example syntax</th><th>Purpose</th></tr>
+<tr><td>{COUNT}</td><td>{COUNT(*)}</td><td>Counts rows.</td></tr>
+<tr><td>{COUNT}</td><td>{COUNT(extension_days)}</td><td>Counts rows with a value in this column.</td></tr>
+<tr><td>{SUM}</td><td>{SUM(amount_due)}</td><td>Adds values.</td></tr>
+<tr><td>{AVG}</td><td>{AVG(duration_sec)}</td><td>Calculates the average.</td></tr>
+<tr><td>{MIN}, {MAX}</td><td>{MIN(duration_sec)}</td><td>Find the smallest and largest values.</td></tr>
+</table>
+[[SELECT COUNT(*), SUM(amount_due), MIN(duration_sec), MAX(duration_sec) FROM calls]]
+<h4>COUNT(*) and COUNT(column)</h4>
+<p>{COUNT} with an asterisk counts all rows. With a column name, it counts only rows whose value is not NULL. {SUM} and {AVG} also ignore NULL values rather than treating them as zero.</p>
+[[SELECT COUNT(*), COUNT(extension_days) FROM calls]]
+<h4>Common mistakes</h4>
+<ul>
+<li>{SUM(*)} or {AVG(*)}. The asterisk works with {COUNT}; to sum or average values, specify a column.</li>
+<li>{AVG}, {SUM}, {MIN} and {MAX} take one column here. {AVG(duration_sec, 1)} is incorrect: decimal places belong to {ROUND}, not {AVG}.</li>
+<li>An aggregate in {WHERE}. {WHERE} checks rows individually, before the aggregate is calculated.</li>
+</ul>
+` },
+
+    { id: 'round', tag: 'ROUND', title: "ROUND and formulas", en: 'rounding, expressions', html: `
+<p>{ROUND} rounds a number. Its arguments are the value and the number of decimal places to keep. With 1 you get one decimal place; with 0, a whole number.</p>
+<pat>ROUND(AVG(column), decimal_places)</pat>
+<p>Read the formula from the inside out: {AVG} calculates the average, then {ROUND} rounds it.</p>
+[[SELECT AVG(duration_sec), ROUND(AVG(duration_sec), 1), ROUND(AVG(duration_sec), 0) FROM calls]]
+<p>{SELECT} can also contain formulas using {+}, {-}, {*} and {/}. In SQLite, dividing two integers produces an integer and drops the fractional part. To retain it, write one operand as {100.0} rather than {100}.</p>
+` },
+
+    { id: 'groupby', tag: 'GROUP BY', title: 'GROUP BY', en: 'grouping', html: `
+<p>{GROUP BY} collects rows with the same column value into groups. Aggregate functions then calculate each group separately, returning one row per group.</p>
+<pat>SELECT column, COUNT(*) FROM table GROUP BY column;</pat>
+[[SELECT call_date, COUNT(*) FROM calls GROUP BY call_date]]
+<p>Include the grouping column in {SELECT} so you can identify each count. The same principle applies to {SUM}, {AVG}, {MIN} and {MAX}.</p>
+<h4>When GROUP BY is unnecessary</h4>
+<p>{GROUP BY} is useful when an aggregate is calculated per group, alongside a grouping column in {SELECT}. If you are just showing rows or calculating one number for all selected rows, no grouping is needed.</p>
+<h4>Multiple columns</h4>
+<p>List several columns in {GROUP BY}, separated by commas. Each combination of values becomes a group, such as a day and an extension length.</p>
+<pat>GROUP BY column_1, column_2</pat>
+<h4>Common mistakes</h4>
+<ul>
+<li>Adding {GROUP BY} when the task asks for one overall number. This returns multiple rows instead.</li>
+<li>Including an ordinary column alongside an aggregate in {SELECT} but forgetting the corresponding {GROUP BY}.</li>
+<li>Expecting {GROUP BY} to put the rows in order. It only collects groups and does not set the row order.</li>
+</ul>
+` },
+
+    { id: 'orderby', tag: 'ORDER BY', title: 'ORDER BY', en: 'sorting', html: `
+<p>{ORDER BY} sorts the result. It comes after {GROUP BY} and {HAVING}, before {LIMIT}. Name a column, aggregate or alias from {AS} after it.</p>
+<pat>ORDER BY expression</pat>
+<pat>ORDER BY expression DESC</pat>
+<p>Without a direction, sorting is ascending. You may write {ASC}, but it is optional. {DESC} means descending.</p>
+<h4>Multiple columns and priority</h4>
+<p>When two columns are listed, the first orders the entire result. The second only orders rows tied on the first. {DESC} applies only to the column immediately before it.</p>
+[[SELECT call_id, call_date, duration_sec FROM calls WHERE status = 'refusal' ORDER BY call_date, duration_sec DESC]]
+<p>Here the dates ascend and duration descends within each day. Swap the columns and duration orders the entire result, with date breaking ties:</p>
+[[SELECT call_id, call_date, duration_sec FROM calls WHERE status = 'refusal' ORDER BY duration_sec DESC, call_date]]
+<h4>ORDER BY and LIMIT</h4>
+<p>{LIMIT} comes after {ORDER BY} and takes the first rows of the sorted result. This is useful for the largest, rarest or top three values. Without {ORDER BY}, the first rows are simply whichever rows the database returns first.</p>
+<pat>SELECT … FROM … ORDER BY expression LIMIT number;</pat>
+[[SELECT status, COUNT(*) FROM calls GROUP BY status ORDER BY COUNT(*) LIMIT 2]]
+<h4>Common mistakes</h4>
+<ul>
+<li>Expecting the second column to sort the entire table. It only sorts ties on the first column.</li>
+<li>Writing {DESC} once for both columns. Add it after each column that should sort in descending order.</li>
+</ul>
+` },
+
+    { id: 'percent', tag: "percentage share", title: "Percentage shares", en: 'percentage', html: `
+<p>A share is a part divided by the whole, multiplied by 100.</p>
+<pat>ROUND(100.0 * COUNT(*) / total, decimal_places)</pat>
+<ul>
+<li>{COUNT(*)} is the part: the number of rows in one group.</li>
+<li>The total is the number of rows used as the denominator.</li>
+<li>{100.0} converts the result to a percentage. The decimal point preserves the fractional part.</li>
+<li>{ROUND} rounds the result.</li>
+</ul>
+<p>For example, there are {{SELECT COUNT(*) FROM calls WHERE status = 'will_pay'}} will_pay calls and {{SELECT COUNT(*) FROM calls}} calls in total. The share is 100.0 * {{SELECT COUNT(*) FROM calls WHERE status = 'will_pay'}} / {{SELECT COUNT(*) FROM calls}} = {{SELECT ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM calls), 1) FROM calls WHERE status = 'will_pay'}}%.</p>
+[[SELECT status, COUNT(*), ROUND(100.0 * COUNT(*) / {{SELECT COUNT(*) FROM calls}}, 1) FROM calls GROUP BY status ORDER BY COUNT(*) DESC LIMIT 4]]
+<p>Here the total is entered manually. If more data is added, it becomes outdated. The subquery section shows how to calculate it directly in the query.</p>
+<h4>Common mistakes</h4>
+<ul>
+<li>Using {100} instead of {100.0}: dividing integers gives an integer, and you get zeros or whole numbers instead of exact shares.</li>
+<li>Omitting {GROUP BY}. The part then equals the whole and the share is always 100.</li>
+</ul>
+` },
+
+    { id: 'as', tag: 'AS', title: "AS: column aliases", en: 'alias', html: `
+<p>{AS} gives a result column a short name. Without it, the column is named after the expression, such as {ROUND(AVG(duration_sec), 1)}.</p>
+<pat>expression AS name</pat>
+[[SELECT status, ROUND(AVG(duration_sec), 1) AS avg_sec FROM calls GROUP BY status ORDER BY avg_sec DESC LIMIT 3]]
+<p>Write the name without quotes or spaces. It can be used in {ORDER BY} and {GROUP BY}.</p>
+<h4>Common mistakes</h4>
+<ul>
+<li>Quoting the name: {AS 'avg'}. Quotes are unnecessary for this name.</li>
+<li>Using the alias in {WHERE}. {WHERE} is evaluated before {SELECT}, so do not rely on the alias there.</li>
+</ul>
+` },
+
+    { id: 'andor', tag: 'AND, OR, IN', title: "AND, OR and IN", en: 'logical operators', html: `
+<p>{AND} requires both conditions to be true. {OR} keeps a row if at least one is true. {IN} checks whether a value appears in a list.</p>
+<pat>WHERE condition_1 AND condition_2</pat>
+<pat>WHERE column IN ('value_1', 'value_2')</pat>
+<p>Repeat the column name after {AND} or {OR} when writing two comparisons: {status = 'refusal' OR status = 'other'}. Do not shorten it to {status = 'refusal' OR 'other'} or {status = 'refusal' OR = 'other'}. These may produce an error or an unintended result. For several values, use {status IN ('refusal', 'other')}.</p>
+<h4>Common mistakes</h4>
+<ul>
+<li>Joining two different values of one column with {AND}: {status = 'refusal' AND status = 'other'}. No row can have both values. Use {OR} or {IN}.</li>
+<li>Mixing {AND} and {OR} without parentheses. {AND} takes precedence, so {a OR b AND c} means {a OR (b AND c)}. Use parentheses for a different grouping.</li>
+</ul>
+` },
+
+    { id: 'null', tag: 'NULL', title: "Missing values: NULL", en: 'NULL', html: `
+<p>A missing value in a database is {NULL}. It is neither zero nor an empty string. It means that the value is unknown. In calls, extension_days is NULL for calls without an agreed extension.</p>
+<pat>WHERE column IS NULL</pat>
+<pat>WHERE column IS NOT NULL</pat>
+<p>Ordinary comparison with {NULL} does not work: {extension_days = NULL} finds no rows, even if the column contains NULLs.</p>
+[[SELECT call_id, status, extension_days FROM calls WHERE extension_days IS NOT NULL LIMIT 4]]
+[[SELECT call_id, status, extension_days FROM calls WHERE extension_days IS NULL LIMIT 4]]
+<h4>Common mistakes</h4>
+<ul>
+<li>Using {= NULL} instead of {IS NULL}. There is no error, but the result has no rows.</li>
+<li>Quoting {NULL}: {'NULL'} is text containing four letters, not a missing value.</li>
+</ul>
+` },
+
+    { id: 'having', tag: 'HAVING', title: "How HAVING differs from WHERE", en: 'filter groups', html: `
+<p>{HAVING} keeps groups that meet a condition. It comes after {GROUP BY} and before {ORDER BY}.</p>
+<pat>SELECT … FROM … GROUP BY column HAVING COUNT(*) > number;</pat>
+<h4>WHERE or HAVING</h4>
+<table>
+<tr><th></th><th>{WHERE}</th><th>{HAVING}</th></tr>
+<tr><td>Checks</td><td>each row</td><td>each group</td></tr>
+<tr><td>When</td><td>before grouping</td><td>after grouping</td></tr>
+<tr><td>Condition uses</td><td>ordinary columns</td><td>{COUNT}, {SUM}, {AVG}, {MIN}, {MAX}</td></tr>
+<tr><td>Example</td><td>{WHERE duration_sec > 30}</td><td>{HAVING COUNT(*) > 100}</td></tr>
+</table>
+<p>A simple test: if the condition uses an aggregate per group, it goes in {HAVING}. If it uses an ordinary column, it goes in {WHERE}. Both can appear in one query: {WHERE} filters rows, the remaining rows are grouped, and {HAVING} filters the groups.</p>
+[[SELECT status, COUNT(*) FROM calls WHERE duration_sec > 30 GROUP BY status HAVING COUNT(*) > 100]]
+<h4>Common mistakes</h4>
+<ul>
+<li>{WHERE COUNT(*) > 100}: the database reports an error because groups do not yet exist when {WHERE} is evaluated.</li>
+<li>Using {HAVING duration_sec > 60} instead of {HAVING AVG(duration_sec) > 60}. SQLite accepts a bare column in this case, but compares a value from one arbitrary row of the group rather than its average. Some groups silently disappear.</li>
+<li>Rewriting a row condition with {GROUP BY … HAVING}. If the query calculates one overall number, there are no groups to filter.</li>
+</ul>
+` },
+
+    { id: 'distinct', tag: 'DISTINCT', title: "DISTINCT: remove duplicates", en: 'remove duplicates', html: `
+<p>{DISTINCT} after {SELECT} returns each distinct result once. Use it to see which values occur in a column. NULL is included as one distinct result.</p>
+<pat>SELECT DISTINCT column FROM table;</pat>
+[[SELECT DISTINCT extension_days FROM calls]]
+<p>Put {DISTINCT} inside {COUNT} to count distinct non-NULL values rather than rows.</p>
+<pat>SELECT COUNT(DISTINCT column) FROM table;</pat>
+[[SELECT COUNT(*), COUNT(DISTINCT status), COUNT(DISTINCT call_date) FROM calls]]
+<p>The table has {{SELECT COUNT(*) FROM calls}} rows, but only {{SELECT COUNT(DISTINCT status) FROM calls}} distinct statuses and {{SELECT COUNT(DISTINCT call_date) FROM calls}} distinct dates.</p>
+` },
+
+    { id: 'between', tag: 'BETWEEN', title: "BETWEEN: ranges", en: 'range', html: `
+<p>{BETWEEN} checks whether a value lies within an inclusive range. {x BETWEEN 30 AND 60} means {x >= 30 AND x <= 60}.</p>
+<pat>WHERE column BETWEEN value_1 AND value_2</pat>
+<h4>Why dates work</h4>
+<p>Dates in this table are text. Text is compared from left to right, as in a dictionary. In YYYY-MM-DD format the year comes first, then the month and day, so lexical and chronological order agree. {BETWEEN} works correctly with these dates.</p>
+[[SELECT COUNT(*) FROM calls WHERE call_date BETWEEN '2026-09-08' AND '2026-09-10']]
+<p>With dates like 10.09.2026, comparison starts with the day, so 10.09 sorts before 11.08. Databases such as PostgreSQL have a dedicated date type, but the query is written the same way.</p>
+` },
+
+    { id: 'like', tag: 'LIKE', title: "LIKE: text patterns", en: 'pattern matching', html: `
+<p>{LIKE} compares text with a pattern. The percent sign {%} matches any sequence of characters, including none. The underscore {_} matches exactly one character. Their positions determine the pattern's meaning.</p>
+<pat>WHERE column LIKE 'pattern'</pat>
+<table>
+<tr><th>Pattern</th><th>Matches</th><th>Calls in our table</th></tr>
+<tr><td>{'%extension%'}</td><td>contains the word anywhere</td><td>{{SELECT COUNT(*) FROM calls WHERE status LIKE '%extension%'}}</td></tr>
+<tr><td>{'extension%'}</td><td>starts with the word</td><td>{{SELECT COUNT(*) FROM calls WHERE status LIKE 'extension%'}}</td></tr>
+<tr><td>{'%extension'}</td><td>ends with the word</td><td>{{SELECT COUNT(*) FROM calls WHERE status LIKE '%extension'}}</td></tr>
+<tr><td>{'extension'}</td><td>exact match, like {=} (in SQLite, LIKE ignores letter case)</td><td>{{SELECT COUNT(*) FROM calls WHERE status LIKE 'extension'}}</td></tr>
+<tr><td>{'_ilence'}</td><td>one character followed by ilence</td><td>{{SELECT COUNT(*) FROM calls WHERE status LIKE '_ilence'}}</td></tr>
+</table>
+<h4>Common mistakes</h4>
+<ul>
+<li>An extra percent sign on the left. {'%w%'} matches statuses containing w anywhere: {{SELECT COUNT(*) FROM calls WHERE status LIKE '%w%'}} calls, compared with {{SELECT COUNT(*) FROM calls WHERE status LIKE 'w%'}} for {'w%'}.</li>
+<li>Using {=} instead of {LIKE}. With {=}, the percent sign is an ordinary character.</li>
+</ul>
+` },
+
+    { id: 'case', tag: 'CASE', title: "CASE: conditional labels", en: 'conditional expression', html: `
+<p>{CASE} creates a value based on a condition. Give the result column a name with {AS}.</p>
+<pat>CASE WHEN condition THEN 'label_1' ELSE 'label_2' END AS name</pat>
+<p>There can be several conditions: write one {WHEN} after another. The database checks them from top to bottom and takes the first match. {ELSE} applies if none match. {END} is always required at the end.</p>
+<pat>CASE WHEN condition_1 THEN 'label_1' WHEN condition_2 THEN 'label_2' ELSE 'label_3' END AS name</pat>
+<p>You can group by the label's name like an ordinary column:</p>
+[[SELECT CASE WHEN duration_sec < 30 THEN 'short' ELSE 'long' END AS label, COUNT(*) FROM calls GROUP BY label]]
+<h4>Common mistakes</h4>
+<ul>
+<li>Forgetting {END}.</li>
+<li>Putting commas between {WHEN} clauses. Separate them with spaces.</li>
+<li>Leaving a text label unquoted. Put it in single quotes.</li>
+</ul>
+` },
+
+    { id: 'subquery', tag: "subquery", title: "Subqueries", en: 'subquery', html: `
+<p>A subquery is a query in parentheses used where a value is needed. A query has no variable where you could put a number and use it later. Instead, put a query that calculates the number in its place. The database runs what is in the parentheses first, gets the result and uses it in the outer query.</p>
+<pat>SELECT … FROM table WHERE column > (SELECT AVG(column) FROM table);</pat>
+<h4>Build it in three steps</h4>
+<ol>
+<li>Run the inner query separately: {SELECT AVG(duration_sec) FROM calls;}. Result: {{SELECT ROUND(AVG(duration_sec), 2) FROM calls}}.</li>
+<li>Write the outer query with the number entered manually: {SELECT COUNT(*) FROM calls WHERE duration_sec > {{SELECT ROUND(AVG(duration_sec), 2) FROM calls}};}</li>
+<li>Replace the number with the inner query in parentheses, without a semicolon inside.</li>
+</ol>
+[[SELECT COUNT(*) FROM calls WHERE duration_sec > (SELECT AVG(duration_sec) FROM calls)]]
+<h4>What to know</h4>
+<ul>
+<li>A subquery is a complete query with its own {SELECT} and {FROM}. Seeing {FROM} twice is normal.</li>
+<li>It can contain {WHERE}, {JOIN}, {GROUP BY} and another subquery.</li>
+<li>An outer {WHERE} does not automatically filter the inner query. If both need the condition, write it in both places.</li>
+<li>The required result depends on the context. A scalar comparison needs one value, typically from {COUNT}, {AVG} or {SUM}. After {IN}, a subquery can return many rows of one column.</li>
+</ul>
+<h4>A subquery in WHERE</h4>
+<p>A subquery returning one number can be used as a value. {amount_due > (SELECT AVG(amount_due) FROM calls)} compares each row's amount with that number, so it belongs in {WHERE}, even though there is an {AVG} inside the parentheses. The outer query has no groups and needs no {HAVING}.</p>
+<h4>A subquery in a percentage formula</h4>
+<p>Calculate the total in a subquery instead of entering it manually. The query then remains valid when rows are added.</p>
+<pat>ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM table), decimal_places)</pat>
+[[SELECT status, COUNT(*), ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM calls), 1) FROM calls GROUP BY status ORDER BY COUNT(*) DESC LIMIT 4]]
+<p>The two occurrences of {COUNT(*)} count different things. The outer one uses {GROUP BY} and counts each group. The inner one has its own {FROM} and no {GROUP BY}, so it counts the whole table and gives the same total for every group.</p>
+<h4>A subquery with its own condition</h4>
+<p>If the outer query selects only part of the table, the denominator must count that same subset. Repeat the outer {WHERE} condition in the subquery.</p>
+<pat>ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM table WHERE condition), decimal_places)</pat>
+<p>The same principle applies to comparisons:</p>
+[[SELECT COUNT(*) FROM calls WHERE status = 'will_pay' AND duration_sec > (SELECT AVG(duration_sec) FROM calls WHERE status = 'will_pay')]]
+<h4>Common mistakes</h4>
+<ul>
+<li>Giving an average an alias in {SELECT}, then using it in {WHERE}. Put the subquery directly in the condition.</li>
+<li>Omitting {FROM} inside the parentheses: {(SELECT AVG(duration_sec))}. The inner query needs its own source table.</li>
+<li>Putting a semicolon inside the parentheses. Use it once, at the end of the complete statement.</li>
+</ul>
+` },
+
+    { id: 'join', tag: 'JOIN', title: "JOIN … ON: joining two tables", en: 'join', html: `
+<p>Data often lives in two tables. In calls, each call has a status; in statuses, each status has an outcome. To count calls by outcome, match each call with its lookup row. {JOIN} combines the tables and {ON} specifies how the rows match.</p>
+<pat>FROM table_1 JOIN table_2 ON table_1.column = table_2.column</pat>
+[[SELECT call_id, calls.status, outcome FROM calls JOIN statuses ON calls.status = statuses.status LIMIT 3]]
+<p>After the join, columns from the second table can be used for filtering, grouping and sorting. The join is needed even when only one table's columns appear in the result: outcome is in statuses, while the rows being counted are in calls.</p>
+<h4>Table names before columns</h4>
+<p>Since status appears in both tables, prefix it with the table name and a dot: {calls.status}. Otherwise the database returns the error “ambiguous column name”: it does not know which table to take the column from. For a column found in only one table, {outcome} and {statuses.outcome} mean the same thing.</p>
+<h4>What happens without ON</h4>
+<p>Without {ON}, the database pairs each call with every lookup row. The query succeeds, but the result contains {{SELECT COUNT(*) FROM calls}} × {{SELECT COUNT(*) FROM statuses}} = {{SELECT COUNT(*) FROM calls JOIN statuses}} rows. Counts grow by a factor of {{SELECT COUNT(*) FROM statuses}}. The numbers may look plausible, making the mistake easy to miss.</p>
+<h4>Common mistakes</h4>
+<ul>
+<li>Omitting {ON}: the result contains far more rows than expected.</li>
+<li>Putting {WHERE} between {JOIN} and {ON}. Complete the join first, then add {WHERE}.</li>
+<li>Writing status without a table name when both tables contain it.</li>
+</ul>
+` }
+  ];
+
+  SQLB.theory.tips = [
+    { title: "Check each requirement", html: `
+<p>Before running the query, check the task from top to bottom. Which rows should you select? How should you group them? Which columns, in what order, and with what names? Which groups should you keep, and how should you sort them? Long tasks often lose a sort or one of the conditions.</p>
+` },
+    { title: "Build the query in parts", html: `
+<p>Build a long query in stages. Run {SELECT … FROM …}, add {WHERE} and run it again. Then add grouping and sorting. An error in one new line is easier to find than in six new lines.</p>
+` },
+    { title: "Inspect the table", html: `
+<p>If you forget what values look like, inspect a few rows with {SELECT * FROM calls LIMIT 5;}. To see which values occur in a column, use {SELECT DISTINCT status FROM calls;}.</p>
+` },
+    { title: "A subquery in three steps", html: `
+<p>Run the inner query on its own. Then write the outer query with the number entered manually. Finally, replace the number with the inner query in parentheses. Steps two and three should return the same result.</p>
+` },
+    { title: "Check the total", html: `
+<p>When a query counts calls by group, the group counts should add up to the total number of rows. Calls contains {{SELECT COUNT(*) FROM calls}} rows. If the sum is larger, check whether the join is missing {ON}. Percentages across all groups should add up to 100, allowing for rounding.</p>
+` },
+    { title: "Table names before columns", html: `
+<p>Use a table name when a column occurs in both tables: {calls.status}. For other columns it is optional. There are two styles: write the table name only where it is needed, or write it everywhere. Both are correct.</p><p>To shorten table names, give them aliases in {FROM}: {FROM calls c JOIN statuses s ON c.status = s.status}. Then use c for calls and s for statuses.</p>
+` },
+    { title: "SELECT sets column order", html: `
+<p>The first expression after {SELECT} produces the first result column. This does not change the values, but a task may require a particular column order.</p>
+` },
+    { title: "Ascending is the default", html: `
+<p>{ORDER BY COUNT(*)} sorts from smallest to largest. {ASC} is optional. Use {DESC} for descending order.</p>
+` },
+    { title: "Dates as text", html: `
+<p>Dates in YYYY-MM-DD format go in single quotes and compare correctly with {>}, {<} and {BETWEEN}.</p>
+` },
+    { title: "Formatting", html: `
+<p>SQL keywords need not be uppercase: {select count(*) from calls} works like {SELECT COUNT(*) FROM calls}. Uppercase keywords and a new line for each clause are there for people, not for the database. Long queries are much easier to read this way, and almost everyone writes them like this.</p><p>Case matters inside quoted text: {'will_pay'} and {'Will_Pay'} are different values.</p>
+` },
+    { title: "What the page checks", html: `
+<p>The page compares results. Any query returning the same table can pass. Row order matters when the task requests sorting. Column names matter when the task specifies them.</p>
+` },
+    { title: "Where progress is stored", html: `
+<p>No account is needed. Completed tasks and typed queries are stored in this browser on this device. Another browser or device, or clearing site data, starts with no saved progress. Changing the view or color does not affect progress.</p>
+` }
+  ];
+})();
+
+// ---------- checker: compares the result with the reference and says what exactly is off ----------
+(function () {
+  function norm(v) { return typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v; }
+  function key(row) { return JSON.stringify(row.map(norm)); }
+  function sorted(a) { return a.slice().sort(); }
+  function eqSet(a, b) { return a.length === b.length && sorted(a).join('|') === sorted(b).join('|'); }
+  // keywords are looked for outside string literals and comments
+  function strip(sql) { return String(sql).replace(/'(?:[^']|'')*'/g, "''").replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' '); }
+  function outer(sql) { var s = strip(sql), out = '', d = 0; for (var i = 0; i < s.length; i++) { var c = s[i]; if (c === '(') d++; if (!d) out += c; if (c === ')' && d) d--; } return out; }
+  function has(sql, re) { return re.test(outer(sql)); }
+  var K = { where: /\bwhere\b/i, group: /\bgroup\s+by\b/i, having: /\bhaving\b/i, order: /\border\s+by\b/i, limit: /\blimit\b/i, join: /\bjoin\b/i, on: /\bon\b/i, distinct: /\bselect\s+distinct\b/i };
+
+  // Rows with equal sort keys may come in any order. The reference is run twice with opposite tie-breakers; the stretches
+  // where the two runs differ are tie groups, and inside a group only the set of rows is compared.
+  function tieGroups(task, want, run) {
+    var m = /ORDER BY ([\s\S]*?)(\s+LIMIT\s+\d+)?\s*;?\s*$/i.exec(task.sol);
+    if (!m || /\(\s*SELECT[^)]*ORDER BY/i.test(task.sol)) return null;
+    var head = task.sol.slice(0, m.index), cols = want.columns.map(function (c, i) { return i + 1; });
+    try {
+      var A = run(head + 'ORDER BY ' + m[1] + ', ' + cols.join(', ') + (m[2] || '') + ';').values.map(key);
+      var B = run(head + 'ORDER BY ' + m[1] + ', ' + cols.map(function (c) { return c + ' DESC'; }).join(', ') + (m[2] || '') + ';').values.map(key);
+      if (A.length !== B.length) return null;
+      var groups = [], i = 0;
+      while (i < A.length) { var e = i; while (e < A.length && !eqSet(A.slice(i, e + 1), B.slice(i, e + 1))) e++; if (e >= A.length) return null; groups.push([i, e]); i = e + 1; }
+      return { rows: A, groups: groups };
+    } catch (err) { return null; }
+  }
+  function sameRows(task, got, want, run) {
+    if (got.columns.length !== want.columns.length || got.values.length !== want.values.length) return false;
+    var g = got.values.map(key), w = want.values.map(key);
+    if (!task.ordered) return eqSet(g, w);
+    if (g.join('|') === w.join('|')) return true;
+    var t = tieGroups(task, want, run); if (!t) return false;
+    return t.groups.every(function (r) { return eqSet(g.slice(r[0], r[1] + 1), t.rows.slice(r[0], r[1] + 1)); });
+  }
+  function colSig(res, j) { return JSON.stringify(sorted(res.values.map(function (r) { return JSON.stringify(norm(r[j])); }))); }
+  function close(got, want, j) {
+    var a = got.values.map(function (r) { return r[j]; }), b = want.values.map(function (r) { return r[j]; });
+    if (!a.every(function (v) { return typeof v === 'number'; }) || !b.every(function (v) { return typeof v === 'number'; })) return false;
+    a.sort(function (x, y) { return x - y; }); b.sort(function (x, y) { return x - y; });
+    return a.every(function (v, i) { return Math.abs(v - b[i]) <= Math.max(0.5, Math.abs(b[i]) * 0.005); });
+  }
+  function f(s, o) { return s.replace(/\{(\w+)\}/g, function (m, k) { return o[k]; }); }
+
+  SQLB.check = function (task, sql, got, run) {
+    var C = SQLB.T.c, want = run(task.sol), sol = task.sol;
+    if (sameRows(task, got, want, run)) {
+      if (task.names) for (var i in task.names) if (String(got.columns[i] || '').toLowerCase() !== task.names[i])
+        return { ok: false, msg: f(C.names, { n: +i + 1, name: task.names[i] }) };
+      return { ok: true, rows: got.values.length };
+    }
+    var u = function (re) { return has(sql, re); }, s = function (re) { return has(sol, re); };
+    if (u(K.join) && !u(K.on) && s(K.on)) return { ok: false, msg: C.noOn };
+    // HAVING with a plain column: SQLite does not complain, it compares one arbitrary row of each group
+    var AGG = /\b(count|sum|avg|min|max)\b/i, part = function (q) { var m = /\bhaving\b([\s\S]*?)(\border\s+by\b|\blimit\b|;|$)/i.exec(outer(q)); return m ? m[1] : ''; };
+    var hu = part(sql), aliases = (outer(sql).match(/\bas\s+(\w+)/gi) || []).map(function (a) { return a.replace(/^as\s+/i, '').toLowerCase(); });
+    if (hu.trim() && AGG.test(part(sol)) && !AGG.test(hu) && !aliases.some(function (a) { return new RegExp('\\b' + a + '\\b', 'i').test(hu); })) return { ok: false, msg: C.havingPlain };
+    var gc = got.columns.length, wc = want.columns.length, gr = got.values.length, wr = want.values.length;
+    if (gc !== wc) return { ok: false, msg: f(C.cols, { a: gc, b: wc }) + (gc > wc ? C.colsMore : C.colsLess) };
+    if (gr !== wr) {
+      var why = !s(K.group) && u(K.group) ? C.extraGroup : s(K.group) && !u(K.group) ? C.needGroup : s(K.join) && !u(K.join) ? C.needJoin
+        : s(K.having) && !u(K.having) ? C.needHaving : s(K.where) && !u(K.where) ? C.needWhere : s(K.limit) && !u(K.limit) ? C.needLimit
+        : s(K.distinct) && !u(K.distinct) ? C.needDistinct : s(K.where) && s(K.having) ? C.checkBoth : s(K.where) ? C.checkWhere : s(K.having) ? C.checkHaving
+        : s(K.limit) ? C.checkLimit : s(K.group) ? C.checkGroup : C.checkAny;
+      return { ok: false, msg: f(C.rowsN, { a: gr, b: wr }) + why };
+    }
+    var g = got.values.map(key), w = want.values.map(key);
+    if (eqSet(g, w)) return { ok: false, msg: u(K.order) ? C.rowOrder : C.noOrder };
+    var gs = [], ws = [], diff = [];
+    for (var j = 0; j < wc; j++) { gs.push(colSig(got, j)); ws.push(colSig(want, j)); if (gs[j] !== ws[j]) diff.push(j); }
+    if (diff.length && eqSet(gs, ws)) return { ok: false, msg: C.colOrder };
+    if (!diff.length) return { ok: false, msg: C.mixed + (s(K.where) ? C.checkWhere : C.checkAny) };
+    var names = diff.map(function (j) { return (j + 1) + ' (“' + got.columns[j] + '”)'; });   // the learner's own column name: the reference one would give the formula away
+    var head = diff.length === 1 ? f(C.colDiff, { n: names[0] }) : f(C.colsDiff, { n: names.slice(0, -1).join(', ') + C.and + names[names.length - 1] });
+    var allClose = diff.every(function (j) { return close(got, want, j); });
+    var tail = allClose ? C.round : diff.length === wc && (s(K.where) || s(K.having)) ? (s(K.where) && s(K.having) ? C.checkBoth : s(K.where) ? C.checkWhere : C.checkHaving)
+      : /[*\/]|ROUND|CASE/i.test(want.columns[diff[0]]) || /ROUND|CASE/i.test(sol) ? C.formula : C.which;
+    return { ok: false, msg: head + tail };
+  };
+  SQLB.checkUtil = { strip: strip, outer: outer };
+})();
+
+// ---------- page logic ----------
+(function () {
+  var T = SQLB.T, STORE = 'sql-basics-v1', MODE = 'gentle';
+  var COLORS = ['#ffb642', '#ffd98a', '#e8e2d0', '#4da3ff', '#4dff7a'];
+  var SETS = SQLB.tasks[MODE], db = null, root = document.documentElement;
+  var S = { done: {}, drafts: {}, answers: {}, set: SETS[0].id, open: {}, view: 'normal', color: 4 };   // a new visitor gets the normal look; the terminal starts green (his choice, 17.12)
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function btn(cls, text, id) { var b = el('button', cls, text); b.type = 'button'; if (id) b.id = id; return b; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function f(s, o) { return s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
+
+  // ---------- saved state: lives in this browser only, the page works without it ----------
+  function load() { try { var s = JSON.parse(localStorage.getItem(STORE) || '{}') || {};
+    S.done = s.done || {}; S.drafts = s.drafts || {}; S.answers = s.answers || {}; S.open = s.open || {};
+    if (SETS.some(function (x) { return x.id === s.set; })) S.set = s.set;
+    if (s.view === 'terminal') S.view = 'terminal'; if (s.color >= 0 && s.color < COLORS.length) S.color = s.color; } catch (e) {} }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify({ v: 1, done: S.done, drafts: S.drafts, answers: S.answers, set: S.set, open: S.open, view: S.view, color: S.color })); } catch (e) {} }
+  function doneMap() { return S.done[MODE] || (S.done[MODE] = {}); }
+  function isDone(t) { return !!doneMap()[t.id]; }
+  function curSet() { return SETS.filter(function (x) { return x.id === S.set; })[0]; }
+  function doneIn(set) { return set.tasks.filter(isDone).length; }
+  function total() { return SETS.reduce(function (n, x) { return n + x.tasks.length; }, 0); }
+
+  // ---------- database ----------
+  function run(sql) { var res = db.exec(sql); return res.length ? res[res.length - 1] : { columns: [], values: [] }; }
+  function value(sql) { var r = run(sql); return r.values.length ? r.values[0][0] : ''; }
+  function fill(text) { return String(text).replace(/\{\{([\s\S]*?)\}\}/g, function (m, q) { return value(q); }); }
+  function readOnly(sql) { return SQLB.checkUtil.strip(sql).split(';').every(function (part) { return !part.trim() || /^\s*(select|with)\b/i.test(part); }); }
+  function explain(message) { for (var i = 0; i < T.errors.length; i++) { var m = T.errors[i][0].exec(message); if (m) return T.errors[i][1].replace(/\$1/g, m[1] || ''); } return message; }
+  // one clause per line, the way the tips recommend
+  function pretty(sql) { var out = '', d = 0, i = 0, re = /^(FROM|JOIN|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT)\b/;
+    while (i < sql.length) { var c = sql[i]; if (c === '(') d++; if (c === ')') d--;
+      if (!d && c === ' ' && re.test(sql.slice(i + 1))) { out += '\n'; i++; continue; } out += c; i++; } return out; }
+
+  function renderTable(target, res, limit) {
+    target.textContent = ''; limit = limit || 50;
+    if (!res.columns.length) { target.appendChild(el('p', 'count', T.empty)); return; }
+    var box = el('div', 'scroll'), t = el('table'), hr = el('tr'), num = res.columns.map(function (c, j) { return res.values.length && res.values.every(function (r) { return r[j] === null || typeof r[j] === 'number'; }); });
+    res.columns.forEach(function (c, j) { var th = el('th', num[j] ? 'n' : '', c); th.scope = 'col'; hr.appendChild(th); });
+    var head = el('thead'); head.appendChild(hr); t.appendChild(head); var body = el('tbody');
+    res.values.slice(0, limit).forEach(function (r) { var tr = el('tr');
+      r.forEach(function (v) { tr.appendChild(el('td', v === null ? 'null' : typeof v === 'number' ? 'n' : '', v === null ? T.nul : String(v))); }); body.appendChild(tr); });
+    t.appendChild(body); box.appendChild(t); target.appendChild(box);
+    target.appendChild(el('p', 'count', res.values.length > limit ? f(T.shown, { a: limit, b: res.values.length }) : T.rows + res.values.length + '.'));
+  }
+
+  // ---------- looks ----------
+  function paint() {
+    root.dataset.view = S.view;
+    var m = /^#(..)(..)(..)$/.exec(COLORS[S.color]), p = [1, 2, 3].map(function (i) { return parseInt(m[i], 16); }), rgb = p.join(', '), st = root.style;
+    st.setProperty('--t-acc', COLORS[S.color]); st.setProperty('--t-bg', 'rgb(' + p.map(function (v) { return Math.round(v * 0.045); }).join(', ') + ')');
+    st.setProperty('--t-scan', 'rgba(' + rgb + ', 0.05)'); st.setProperty('--t-dim', 'rgba(' + rgb + ', 0.68)'); st.setProperty('--t-line', 'rgba(' + rgb + ', 0.4)');
+    st.setProperty('--t-faint', 'rgba(' + rgb + ', 0.1)'); st.setProperty('--t-glow', 'rgba(' + rgb + ', 0.35)');
+    $('view-normal').setAttribute('aria-pressed', String(S.view === 'normal')); $('view-terminal').setAttribute('aria-pressed', String(S.view === 'terminal'));
+    Array.prototype.forEach.call(document.querySelectorAll('.ed textarea'), function (ta) { if (ta._sync) ta._sync(); });
+  }
+  function setView(v) { if (S.view === v) return; S.view = v; save(); paint(); }
+
+  // ---------- header, tabs, sidebar, status ----------
+  function staticTexts() {
+    var n = total(), k = T.lang === 'ru' ? (n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : 2) : (n === 1 ? 0 : 1);
+    $('sub').textContent = f(T.sub, { n: n, q: T.queryForms[k] }); $('tbar').textContent = T.tbar; $('tbar-mode').textContent = T.tbarMode;
+    $('mode-seg').setAttribute('aria-label', T.modeLabel); $('view-seg').setAttribute('aria-label', T.viewLabel);
+    $('mode-gentle').textContent = T.gentle; $('mode-hard').textContent = T.hard + ' '; $('mode-hard').appendChild(el('small', '', T.soon)); $('mode-hard').title = T.hardTitle;
+    $('view-normal').textContent = T.normal; $('view-terminal').textContent = T.terminal; $('color').title = T.colorTitle;
+    $('sets').setAttribute('aria-label', T.setsLabel); $('loading').textContent = T.loading;
+    $('open-theory').textContent = T.openTheory; $('store-note').textContent = T.storeNote; $('side-theory').textContent = T.sideTheory;
+    $('h-tables').textContent = T.tables; $('h-cheat').textContent = T.cheat;
+    $('theory-title').textContent = T.theoryTitle; $('tab-theory').textContent = T.tabTheory; $('tab-tips').textContent = T.tabTips;
+    $('th-search').placeholder = T.search; $('th-search').setAttribute('aria-label', T.searchLabel); $('th-close').textContent = T.close;
+    $('reset-set').textContent = T.resetSet; $('reset-all').textContent = T.resetAll;
+  }
+  function renderSets() {
+    var host = $('sets'); host.textContent = '';
+    SETS.forEach(function (x) {
+      var b = btn('', null, 'set-' + x.id); b.setAttribute('aria-pressed', String(x.id === S.set));
+      b.appendChild(el('span', '', x.name)); var c = el('small', '', doneIn(x) + ' ' + T.of + ' ' + x.tasks.length); c.id = 'set-' + x.id + '-count'; b.appendChild(c);
+      b.addEventListener('click', function () { goSet(x.id); }); host.appendChild(b);
+    });
+    $('setnote').textContent = curSet().note;
+  }
+  function renderSide() {
+    var lv = curSet().level, sc = $('schema'); sc.textContent = ''; sc.className = 'schema';
+    T.schema.forEach(function (t) { if (t[3] > lv) return;
+      var p = el('p'); p.appendChild(el('code', '', t[0])); p.appendChild(document.createTextNode(', ' + t[1])); sc.appendChild(p);
+      var dl = el('dl'); t[2].forEach(function (c) { dl.appendChild(el('dt', '', c[0])); dl.appendChild(el('dd', '', c[1])); }); sc.appendChild(dl); });
+    var ch = $('cheat'); ch.textContent = '';
+    T.cheatRows.forEach(function (r) { if (r[2] > lv) return; var d = el('div'); d.appendChild(el('dt', '', r[0])); d.appendChild(el('dd', '', r[1])); ch.appendChild(d); });
+  }
+  function progress() {
+    var n = SETS.reduce(function (a, x) { return a + doneIn(x); }, 0), p = $('progress'); p.textContent = T.doneCount; p.appendChild(el('b', '', n + ' ' + T.of + ' ' + total()));
+    SETS.forEach(function (x) { var c = $('set-' + x.id + '-count'); if (c) c.textContent = doneIn(x) + ' ' + T.of + ' ' + x.tasks.length; });
+  }
+  function renderNav() {
+    var host = $('lessonnav'), i = SETS.indexOf(curSet()); host.textContent = '';
+    if (i > 0) { var p = btn('link', T.prev + SETS[i - 1].name, 'prev-set'); p.addEventListener('click', function () { goSet(SETS[i - 1].id, true); }); host.appendChild(p); }
+    if (i < SETS.length - 1) { var n = btn('big', T.nextLesson + SETS[i + 1].name, 'next-set'); n.addEventListener('click', function () { goSet(SETS[i + 1].id, true); }); host.appendChild(n); }
+  }
+  function goSet(id, toTop) { if (S.set === id && !toTop) return; S.set = id; save(); renderSets(); renderSide(); renderList(); renderNav();
+    var row = document.querySelector('.row'), top = row ? row.getBoundingClientRect().top : 0;
+    if (row && (top < 0 || top > window.innerHeight * 0.6)) { if (curOpen() === curSet().tasks[0].id) $('sets').scrollIntoView({ block: 'start' }); else row.scrollIntoView({ block: 'start' }); } }
+
+  // ---------- task list ----------
+  function curOpen() { var set = curSet(), id = S.open[set.id];
+    if (id === 'free' || set.tasks.some(function (t) { return t.id === id; })) return id;
+    return (set.tasks.filter(function (t) { return !isDone(t); })[0] || set.tasks[0]).id; }
+  function openTask(id, scroll) { S.open[S.set] = id; save(); renderList(); var row = document.querySelector('.row'); if (row && scroll) row.scrollIntoView({ block: 'start' });
+    var ta = row && row.querySelector('textarea'); if (ta && scroll) ta.focus({ preventScroll: true }); }
+  function text(str) { var frag = document.createDocumentFragment();           // `code` spans and {{SQL}} values
+    fill(str).split(/(`[^`]+`)/).forEach(function (part) { if (part[0] === '`' && part.length > 2) frag.appendChild(el('code', '', part.slice(1, -1))); else frag.appendChild(document.createTextNode(part)); });
+    return frag; }
+  function strip(id, numText, title, done, word) {
+    var b = btn('strip' + (done ? ' done' : ''), null, id + '-head'); b.setAttribute('aria-expanded', 'false');
+    if (numText) { var n = el('span', 'num', numText); n.dataset.word = word || T.task; b.appendChild(n); }
+    b.appendChild(el('span', 't', title)); b.appendChild(el('span', 'state', done ? T.done : ''));
+    b.addEventListener('click', function () { openTask(id, true); }); return b;
+  }
+  function editor(id, label) {
+    var box = el('div', 'editor'), lab = el('span', 'elabel t-only', T.query), ed = el('div', 'ed'), gutter = el('div', 'gutter'), ta = el('textarea'), mirror = el('div', 'mirror');
+    gutter.setAttribute('aria-hidden', 'true'); mirror.setAttribute('aria-hidden', 'true');
+    ta.id = id + '-sql'; ta.spellcheck = false; ta.autocapitalize = 'off'; ta.setAttribute('autocorrect', 'off'); ta.placeholder = T.placeholder; ta.setAttribute('aria-label', label); ta.rows = 4;
+    ta.value = S.drafts[id] != null ? S.drafts[id] : '';
+    // line numbers follow wrapped lines: a hidden mirror with the same width measures the height of every line
+    function sync() { var lines = ta.value.split('\n'); mirror.style.width = ta.clientWidth + 'px'; mirror.style.left = ta.offsetLeft + 'px'; mirror.textContent = '';
+      lines.forEach(function (l) { mirror.appendChild(el('div', '', l || ' ')); }); gutter.textContent = '';
+      var n = Math.max(lines.length, 4);
+      for (var i = 0; i < n; i++) { var s = el('span', i < 9 ? 'd1' : '', String(i + 1)); if (i < lines.length) s.style.height = mirror.children[i].getBoundingClientRect().height + 'px'; gutter.appendChild(s); }
+      if (!ta._manualSize) { ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, gutter.scrollHeight) + 'px'; } }
+    ta._sync = sync;
+    ta.addEventListener('pointerdown', function (ev) {
+      var r = ta.getBoundingClientRect();
+      if (ev.clientX >= r.right - 20 && ev.clientY >= r.bottom - 20) ta._manualSize = true;
+    });
+    ta.addEventListener('input', function () { S.drafts[id] = ta.value; save(); sync(); });
+    ed.appendChild(gutter); ed.appendChild(ta); ed.appendChild(mirror); box.appendChild(lab); box.appendChild(ed);
+    if (window.ResizeObserver) new ResizeObserver(function () { if (ta.isConnected) sync(); }).observe(ed);
+    return { box: box, ta: ta, sync: sync };
+  }
+  function runButton(id) { var w = el('span', 'tipw'), b = btn('btn run', T.run, id + '-run'), tip = el('span', 'tip', (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl') + ' + Enter');
+    tip.id = id + '-tip'; tip.setAttribute('role', 'tooltip'); b.setAttribute('aria-describedby', tip.id); w.appendChild(b); w.appendChild(tip); return { wrap: w, b: b }; }
+  function execute(ta, msg, out) {                     // returns the result, or null when there is nothing to check
+    msg.textContent = ''; var sql = ta.value;
+    if (!sql.trim()) { out.textContent = ''; msg.appendChild(el('p', 'verdict bad', T.noText)); return null; }
+    if (!readOnly(sql)) { out.textContent = ''; msg.appendChild(el('p', 'verdict bad', T.readOnly)); return null; }
+    try { var got = run(sql); renderTable(out, got); return got; }
+    catch (err) { out.textContent = ''; msg.appendChild(el('p', 'verdict bad', T.error + explain(err.message))); return null; }
+  }
+  function card(task, i, set) {
+    var c = el('article', 'card'), bar = el('div', 'cbar t-only'), body = el('div', 'cbody'), head = el('div', 'chead'), id = task.id;
+    bar.appendChild(el('span', '', T.task + ' ' + (i + 1) + ' ' + T.of + ' ' + set.tasks.length));
+    bar.appendChild(el('span', '', T.topics + ': ' + task.th.map(function (b) { return SQLB.theory.byId[b].tag; }).join(', ')));
+    head.appendChild(el('span', 'num', String(i + 1))); head.appendChild(el('h2', '', task.title)); body.appendChild(head);
+    if (task.why) { var w = el('p', 'why'); w.appendChild(text(task.why)); body.appendChild(w); }
+    if (Array.isArray(task.ask)) { var ul = el('ul', 'ask'); task.ask.forEach(function (a) { var li = el('li'); li.appendChild(text(a)); ul.appendChild(li); }); body.appendChild(ul); }
+    else { var a = el('p', 'ask'); a.appendChild(text(task.ask)); body.appendChild(a); }
+    if (task.pat) { var p = el('div', 'pat'); p.appendChild(el('span', '', T.pattern)); p.appendChild(el('code', '', pretty(task.pat))); body.appendChild(p); }
+    var links = el('div', 'links'); task.th.forEach(function (b) { var l = btn('', T.theoryLink + SQLB.theory.byId[b].tag); l.addEventListener('click', function () { openTheory(b); }); links.appendChild(l); }); body.appendChild(links);
+    var e = editor(id, T.queryLabel + (i + 1)), actions = el('div', 'actions'), r = runButton(id), bHint = btn('btn', T.hint, id + '-hint'), bSol = btn('btn', T.solution, id + '-sol');
+    var msg = el('div', 'msg'), out = el('div', 'out'); msg.setAttribute('aria-live', 'polite');
+    actions.appendChild(r.wrap); actions.appendChild(bHint); actions.appendChild(bSol);
+    body.appendChild(e.box); body.appendChild(actions); body.appendChild(msg); body.appendChild(out);
+    function showCorrect(res) {
+      var v = el('p', 'verdict ok'); v.appendChild(el('span', '', T.correct + ' ' + T.rowsIn + res.rows + '.'));
+      var nextTask = set.tasks[i + 1], si = SETS.indexOf(set), nb = null;
+      if (nextTask) { nb = btn('btn', T.next, id + '-next'); nb.addEventListener('click', function () { openTask(nextTask.id, true); }); }
+      else if (si < SETS.length - 1) { nb = btn('btn', f(T.nextSet, { s: SETS[si + 1].name }), id + '-next'); nb.addEventListener('click', function () { goSet(SETS[si + 1].id, true); }); }
+      if (nb) v.appendChild(nb); msg.appendChild(v);
+    }
+    function go() {
+      var got = execute(e.ta, msg, out); save(); if (!got) return;
+      var res = SQLB.check(task, e.ta.value, got, run);
+      if (!res.ok) { msg.appendChild(el('p', 'verdict bad', res.msg)); return; }
+      doneMap()[id] = true; S.answers[id] = e.ta.value; save(); progress(); showCorrect(res);
+    }
+    // Restore the last successful result when reopening a task. Older saves have only a draft.
+    if (isDone(task) && e.ta.value && readOnly(e.ta.value) && (S.answers[id] == null || S.answers[id] === e.ta.value)) {
+      try {
+        var restored = run(e.ta.value), checked = SQLB.check(task, e.ta.value, restored, run);
+        if (checked.ok) { renderTable(out, restored); showCorrect(checked); S.answers[id] = e.ta.value; save(); }
+      } catch (err) {}
+    }
+    e.ta.addEventListener('input', function () { msg.textContent = ''; out.textContent = ''; });
+    r.b.addEventListener('click', go);
+    e.ta.addEventListener('keydown', function (ev) { if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); go(); } });
+    bHint.addEventListener('click', function () {      // the verdict stays: "next" after a correct answer, the diagnosis after a wrong one
+      var old = msg.querySelector('.hintbox'); if (old) msg.removeChild(old);     // the checker's message stays next to the hint
+      var h = el('p', 'hintbox'); h.appendChild(text(task.hint)); msg.appendChild(h); });
+    bSol.addEventListener('click', function () { e.ta.value = pretty(fill(task.show || task.sol)); S.drafts[id] = e.ta.value; save(); e.sync(); e.ta.focus({ preventScroll: true }); });
+    c.appendChild(bar); c.appendChild(body); c._sync = e.sync; return c;
+  }
+  function freeCard() {
+    var c = el('article', 'card'), bar = el('div', 'cbar t-only'), body = el('div', 'cbody'), head = el('div', 'chead');
+    bar.appendChild(el('span', '', T.free)); head.appendChild(el('h2', '', T.free)); body.appendChild(head); body.appendChild(el('p', 'why', T.freeWhy));
+    var e = editor('free', T.free), actions = el('div', 'actions'), r = runButton('free'), msg = el('div', 'msg'), out = el('div', 'out'); msg.setAttribute('aria-live', 'polite');
+    actions.appendChild(r.wrap); body.appendChild(e.box); body.appendChild(actions); body.appendChild(msg); body.appendChild(out);
+    function go() { execute(e.ta, msg, out); save(); }
+    r.b.addEventListener('click', go);
+    e.ta.addEventListener('keydown', function (ev) { if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); go(); } });
+    c.appendChild(bar); c.appendChild(body); c._sync = e.sync; return c;
+  }
+  function renderList() {
+    var host = $('list'), set = curSet(), open = curOpen(), side = $('side'); host.textContent = ''; side.hidden = false;
+    function row(c) { var r = el('div', 'row'); r.appendChild(c); r.appendChild(side); host.appendChild(r); c._sync(); }
+    set.tasks.forEach(function (task, i) { if (task.id === open) row(card(task, i, set)); else host.appendChild(strip(task.id, String(i + 1), task.title, isDone(task))); });
+    if (open === 'free') row(freeCard()); else host.appendChild(strip('free', '', T.free, false));
+    progress();
+  }
+
+  // ---------- theory window ----------
+  function theoryHtml(src) {
+    var html = fill(src);
+    html = html.replace(/<pat>([\s\S]*?)<\/pat>/g, function (m, c) { return '<div class="pat"><span>' + esc(T.general) + '</span><code>' + esc(c.indexOf('\n') < 0 ? pretty(c) : c) + '</code></div>'; });
+    html = html.replace(/\[\[([\s\S]*?)\]\]/g, function (m, q) { return '<div class="ex" data-q="' + esc(q).replace(/"/g, '&quot;') + '"></div>'; });
+    html = html.replace(/\{([^{}]+)\}/g, function (m, c) { return '<code>' + esc(c) + '</code>'; });
+    return html.replace(/<table>/g, '<div class="tw"><table>').replace(/<\/table>/g, '</table></div>');
+  }
+  function buildTheory() {
+    var host = $('th-content'), toc = $('th-toc'); host.textContent = ''; toc.textContent = '';
+    function section(id, title, en, html, kind) {
+      var s = el('section'); s.id = 'th-' + id; s.dataset.kind = kind; var h = el('h3'); h.appendChild(el('span', '', title)); if (en) h.appendChild(el('i', '', '(' + en + ')')); s.appendChild(h);
+      var d = document.createElement('div'); d.innerHTML = theoryHtml(html); while (d.firstChild) s.appendChild(d.firstChild);
+      Array.prototype.forEach.call(s.querySelectorAll('.ex'), function (x) { var q = x.dataset.q; x.appendChild(el('code', '', pretty(q) + ';')); var o = el('div', 'out'); x.appendChild(o);
+        try { renderTable(o, run(q), 8); } catch (err) { o.textContent = err.message; } });
+      host.appendChild(s);
+      var b = btn('', title); b.dataset.for = s.id; b.dataset.kind = kind; b.addEventListener('click', function () { showBlock(s, true); }); toc.appendChild(b);
+    }
+    SQLB.theory.blocks.forEach(function (b) { section(b.id, b.title, b.en, b.html, 'theory'); });
+    SQLB.theory.tips.forEach(function (t, i) { section('tip' + i, t.title, '', t.html, 'tips'); });
+    var none = el('p', 'nothing', T.nothing); none.id = 'th-none'; none.hidden = true; host.appendChild(none);
+  }
+  var thTab = 'theory', thPos = { theory: 0, tips: 0 };
+  function unmark(host) { Array.prototype.forEach.call(host.querySelectorAll('mark'), function (m) { var p = m.parentNode; p.replaceChild(document.createTextNode(m.textContent), m); p.normalize(); }); }
+  function mark(s, q) {                                // wraps every occurrence of the query in <mark>
+    var walker = document.createTreeWalker(s, NodeFilter.SHOW_TEXT, null), nodes = [], n;
+    while ((n = walker.nextNode())) if (n.nodeValue.toLowerCase().indexOf(q) >= 0) nodes.push(n);
+    nodes.forEach(function (node) { var text = node.nodeValue, low = text.toLowerCase(), frag = document.createDocumentFragment(), i = 0, j;
+      while ((j = low.indexOf(q, i)) >= 0) { if (j > i) frag.appendChild(document.createTextNode(text.slice(i, j))); frag.appendChild(el('mark', '', text.slice(j, j + q.length))); i = j + q.length; }
+      if (i < text.length) frag.appendChild(document.createTextNode(text.slice(i))); node.parentNode.replaceChild(frag, node); });
+  }
+  function applyFilter() {
+    var q = $('th-search').value.trim().toLowerCase(), shown = 0, host = $('th-content'), all = host.querySelectorAll('section'), hit = { theory: 0, tips: 0 };
+    unmark(host);
+    if (q) { Array.prototype.forEach.call(all, function (s) { if (s.textContent.toLowerCase().indexOf(q) >= 0) hit[s.dataset.kind]++; });
+      if (!hit[thTab] && hit[thTab === 'theory' ? 'tips' : 'theory']) thTab = thTab === 'theory' ? 'tips' : 'theory'; }   // found only on the other tab: show it
+    Array.prototype.forEach.call(all, function (s) { var ok = s.dataset.kind === thTab && (!q || s.textContent.toLowerCase().indexOf(q) >= 0); s.hidden = !ok; if (ok) { shown++; if (q) mark(s, q); }
+      var b = $('th-toc').querySelector('[data-for="' + s.id + '"]'); if (b) b.hidden = !ok; });
+    $('th-none').hidden = shown > 0;
+    $('tab-theory').setAttribute('aria-pressed', String(thTab === 'theory')); $('tab-tips').setAttribute('aria-pressed', String(thTab === 'tips'));
+  }
+  function setTab(tab) { if (thTab === tab) return; thPos[thTab] = $('th-content').scrollTop; thTab = tab; applyFilter(); $('th-content').scrollTop = thPos[tab] || 0; spy(); }
+  var tocOn = '';
+  function tocMark(id) { if (tocOn === id) return; tocOn = id;
+    Array.prototype.forEach.call($('th-toc').children, function (b) { var on = b.dataset.for === id; b.classList.toggle('on', on); if (on && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); }
+  function spy() {                                    // the block that starts in the upper part of the window is the current one
+    var host = $('th-content'), line = host.scrollTop + host.clientHeight * 0.35, cur = null, last = null;
+    Array.prototype.forEach.call(host.querySelectorAll('section'), function (s) { if (s.hidden) return; last = s; if (!cur || s.offsetTop - host.offsetTop <= line) cur = s; });
+    if (last && host.scrollTop + host.clientHeight >= host.scrollHeight - 4) cur = last;
+    tocMark(cur ? cur.id : ''); }
+  function showBlock(s, flash) { var host = $('th-content'); host.scrollTop = s.offsetTop - host.offsetTop - 8; tocMark(s.id);
+    if (flash) { s.classList.add('flash'); setTimeout(function () { s.classList.remove('flash'); }, 1400); } }
+  function openTheory(block) {
+    var d = $('theory'); if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
+    if (block) { $('th-search').value = ''; thTab = 'theory'; applyFilter(); showBlock($('th-' + block), true); }
+    else { applyFilter(); $('th-content').scrollTop = thPos[thTab] || 0; spy(); }
+    $('th-content').focus({ preventScroll: true });
+  }
+  function closeTheory() { var d = $('theory'); thPos[thTab] = $('th-content').scrollTop; if (d.close) d.close(); else d.removeAttribute('open'); }
+
+  // ---------- wiring ----------
+  function confirmTwice(b, label, action) { var armed = 0;
+    b.addEventListener('click', function () { if (Date.now() - armed < 4000) { armed = 0; b.textContent = label; action(); } else { armed = Date.now(); b.textContent = T.sure; setTimeout(function () { if (armed) { armed = 0; b.textContent = label; } }, 4000); } }); }
+  function wire() {
+    $('view-normal').addEventListener('click', function () { setView('normal'); });
+    $('view-terminal').addEventListener('click', function () { setView('terminal'); });
+    $('color').addEventListener('click', function () { S.color = (S.color + 1) % COLORS.length; save(); paint(); });
+    $('open-theory').addEventListener('click', function () { openTheory(); }); $('side-theory').addEventListener('click', function () { openTheory(); });
+    $('th-close').addEventListener('click', closeTheory);
+    $('theory').addEventListener('click', function (ev) { if (ev.target === $('theory')) closeTheory(); });
+    $('theory').addEventListener('cancel', function () { thPos[thTab] = $('th-content').scrollTop; });
+    $('tab-theory').addEventListener('click', function () { setTab('theory'); }); $('tab-tips').addEventListener('click', function () { setTab('tips'); });
+    $('th-search').addEventListener('input', function () { applyFilter(); var host = $('th-content'), m = host.querySelector('mark'); host.scrollTop = m ? Math.max(0, m.getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop - 90) : 0; spy(); });
+    var raf = 0; $('th-content').addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; spy(); }); });
+    confirmTwice($('reset-set'), T.resetSet, function () { curSet().tasks.forEach(function (t) { delete doneMap()[t.id]; delete S.drafts[t.id]; delete S.answers[t.id]; }); delete S.open[S.set]; save(); renderSets(); renderList(); });
+    confirmTwice($('reset-all'), T.resetAll, function () { S.done = {}; S.drafts = {}; S.answers = {}; S.open = {}; save(); renderSets(); renderList(); });
+  }
+  function start(SQL) {
+    db = SQLB.createDb(SQL);
+    SQLB.theory.byId = {}; SQLB.theory.blocks.forEach(function (b) { SQLB.theory.byId[b.id] = b; });
+    var boot = $('boot'); boot.textContent = f(T.boot1, { a: value('SELECT COUNT(*) FROM calls') }) + '\n' + f(T.boot2, { b: value('SELECT COUNT(*) FROM statuses') }) + '\n'; boot.appendChild(el('b', '', T.boot3));
+    buildTheory(); renderSets(); renderSide(); renderList(); renderNav();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { var c = document.querySelector('.row .card'); if (c && c._sync) c._sync(); });
+  }
+
+  load(); staticTexts(); paint(); wire();
+  window.__sqlb = { state: S, sets: SETS, run: function (q) { return run(q); }, check: function (t, q) { return SQLB.check(t, q, run(q), run); } };   // for checks only
+  if (typeof initSqlJs !== 'function') { $('loading').textContent = T.loadFail; return; }
+  initSqlJs().then(start).catch(function (err) { $('loading').textContent = T.startFail + err.message; });
+})();
+</script>
+
+</body></html>
