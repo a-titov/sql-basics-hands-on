@@ -35,3 +35,7 @@ If a task is unclear or a correct query is not accepted, please [open an issue](
 ## Who made it
 
 Idea and testing by Artem Titov. Built with Claude. I learned SQL with this trainer, and the parts that confused me were rewritten.
+
+## License
+
+MIT. You can use, change and share the trainer. Please keep the copyright line from the [LICENSE](LICENSE) file.
