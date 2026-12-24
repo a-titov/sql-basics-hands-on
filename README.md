@@ -24,6 +24,7 @@ It does not cover LEFT JOIN, WITH, window functions, joins of three tables or ch
 ## Good to know
 
 - There is no account. Progress is stored in your browser on this device.
+- Visits are counted with [GoatCounter](https://www.goatcounter.com), without cookies.
 - The database is SQLite, running in the page through [sql.js](https://github.com/sql-js/sql.js). You need an internet connection to load it.
 - There are two looks, a normal one and a terminal with a color switch.
 - A second mode with new tasks and no hints is planned.
@@ -35,6 +36,10 @@ If a task is unclear or a correct query is not accepted, please [open an issue](
 ## Who made it
 
 Idea and testing by Artem Titov. Built with Claude. I learned SQL with this trainer, and the parts that confused me were rewritten.
+
+## Support
+
+The trainer is free. If it helped you, you can [buy me a coffee](https://ko-fi.com/sychsupport).
 
 ## License
 
