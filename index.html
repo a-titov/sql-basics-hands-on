@@ -236,6 +236,9 @@ td.null { color: var(--faintink); font-style: italic; }
 .resets { margin: -8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }
 .resets .link { font-size: 13px; }
 .resets a.link { display: inline-flex; align-items: center; }
+.support { margin: 0; padding: 4px 16px 12px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.support a { color: inherit; text-decoration: underline; text-underline-offset: 3px; padding: 12px 0; white-space: nowrap; }
+.support a:hover { color: var(--ink); }
 
 /* ---------- theory dialog ---------- */
 dialog.theory { width: min(1080px, calc(100vw - 24px)); height: min(860px, calc(100dvh - 24px)); max-width: none; max-height: none; padding: 0; border: 1px solid var(--line); border-radius: var(--r-l);
@@ -324,7 +327,8 @@ mark { background: var(--acc); color: var(--on-acc); border-radius: 2px; padding
     <button type="button" class="b2" id="open-theory"></button>
     <span class="prog"><span id="progress"></span><span class="note" id="store-note"></span></span>
   </footer>
-  <p class="resets"><button type="button" class="link" id="reset-set"></button><button type="button" class="link" id="reset-all"></button><a class="link" id="feedback" href="https://github.com/a-titov/sql-basics-hands-on/issues" target="_blank" rel="noopener">Report a problem or suggest an edit</a><a class="link" id="donate" href="https://ko-fi.com/sychsupport" target="_blank" rel="noopener">Buy me a coffee</a></p>
+  <p class="resets"><button type="button" class="link" id="reset-set"></button><button type="button" class="link" id="reset-all"></button><a class="link" id="feedback" href="https://github.com/a-titov/sql-basics-hands-on/issues" target="_blank" rel="noopener">Report a problem or suggest an edit</a></p>
+  <p class="support">Finding this helpful? You could <a id="donate" href="https://ko-fi.com/sychsupport" target="_blank" rel="noopener">buy me a coffee</a>.</p>
 </div>
 
 <aside class="side" id="side" hidden>
